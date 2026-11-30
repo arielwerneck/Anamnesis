@@ -1,0 +1,174 @@
+import { useState } from "react";
+import { Bot, FileDiff, Monitor, PanelRightClose, PanelRightOpen } from "lucide-react";
+import type { HarnessStateSnapshot } from "@shared/protocol";
+import { ComputerUsePanel } from "./ComputerUsePanel";
+import { FilesDiffPanel } from "./FilesDiffPanel";
+import { SubagentsPanel } from "./SubagentsPanel";
+
+export type InspectorTab = "computer" | "subagents" | "files";
+
+interface RightInspectorProps {
+  state: HarnessStateSnapshot;
+  activeTab: InspectorTab;
+  onChangeTab: (tab: InspectorTab) => void;
+  onCapture: () => void;
+  onListWindows: () => void;
+  onFocusWindow: (opts: { handle?: string; titleContains?: string }) => void;
+  onClickElement: (elementId: number) => void;
+  onToggleCua: (enabled: boolean) => void;
+  onAbortSubagent: (id: string) => void;
+}
+
+export function RightInspector({
+  state,
+  activeTab,
+  onChangeTab,
+  onCapture,
+  onListWindows,
+  onFocusWindow,
+  onClickElement,
+  onToggleCua,
+  onAbortSubagent,
+}: RightInspectorProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const runningSubagents = state.subagents.filter((s) => s.status === "running").length;
+
+  if (collapsed) {
+    return (
+      <aside className="flex w-11 shrink-0 flex-col items-center gap-2 border-l border-[#222B3A] bg-[#10151F] py-2.5">
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          className="rounded p-1.5 text-[#9FB0C7] hover:bg-[#1B2433] hover:text-[#E6EDF3]"
+          title="Expandir inspetor"
+        >
+          <PanelRightOpen className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onChangeTab("computer");
+            setCollapsed(false);
+          }}
+          className={`rounded p-1.5 ${activeTab === "computer" ? "bg-sky-500/15 text-sky-300" : "text-[#8EA1BB] hover:bg-[#1B2433]"}`}
+          title="Controle do PC"
+        >
+          <Monitor className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onChangeTab("subagents");
+            setCollapsed(false);
+          }}
+          className={`rounded p-1.5 ${activeTab === "subagents" ? "bg-sky-500/15 text-sky-300" : "text-[#8EA1BB] hover:bg-[#1B2433]"}`}
+          title="Multi-Agentes"
+        >
+          <Bot className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onChangeTab("files");
+            setCollapsed(false);
+          }}
+          className={`rounded p-1.5 ${activeTab === "files" ? "bg-sky-500/15 text-sky-300" : "text-[#8EA1BB] hover:bg-[#1B2433]"}`}
+          title="Arquivos & Diffs"
+        >
+          <FileDiff className="h-4 w-4" />
+        </button>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="flex w-[320px] max-w-[44vw] lg:w-[400px] xl:w-[460px] shrink-0 flex-col border-l border-[#222B3A] bg-[#10151F]">
+      <div className="flex items-center justify-between border-b border-[#222B3A] px-2.5 py-2">
+        <div className="flex flex-1 gap-1">
+          <button
+            type="button"
+            onClick={() => onChangeTab("computer")}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "computer"
+                ? "bg-sky-500/15 text-sky-300"
+                : "text-[#8EA1BB] hover:bg-[#18202E] hover:text-[#DCE6F2]"
+            }`}
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            Controle do PC
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeTab("subagents")}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "subagents"
+                ? "bg-sky-500/15 text-sky-300"
+                : "text-[#8EA1BB] hover:bg-[#18202E] hover:text-[#DCE6F2]"
+            }`}
+          >
+            <Bot className="h-3.5 w-3.5" />
+            Multi-Agentes
+            {state.subagents.length > 0 && (
+              <span
+                className={`tabular-nums rounded px-1.5 py-0.5 text-[10px] ${
+                  runningSubagents > 0
+                    ? "bg-sky-500/25 text-sky-200"
+                    : "bg-[#1C2536] text-[#9FB0C7]"
+                }`}
+              >
+                {state.subagents.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeTab("files")}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "files"
+                ? "bg-sky-500/15 text-sky-300"
+                : "text-[#8EA1BB] hover:bg-[#18202E] hover:text-[#DCE6F2]"
+            }`}
+          >
+            <FileDiff className="h-3.5 w-3.5" />
+            Arquivos
+            {state.modifiedFiles.length > 0 && (
+              <span className="tabular-nums rounded bg-[#1C2536] px-1.5 py-0.5 text-[10px] text-[#9FB0C7]">
+                {state.modifiedFiles.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          className="ml-1 rounded p-1.5 text-[#8EA1BB] hover:bg-[#18202E] hover:text-[#E6EDF3]"
+          title="Recolher inspetor"
+        >
+          <PanelRightClose className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {activeTab === "computer" && (
+          <ComputerUsePanel
+            state={state}
+            onCapture={onCapture}
+            onListWindows={onListWindows}
+            onFocusWindow={onFocusWindow}
+            onClickElement={onClickElement}
+            onToggleCua={onToggleCua}
+          />
+        )}
+        {activeTab === "subagents" && (
+          <SubagentsPanel subagents={state.subagents} onAbortSubagent={onAbortSubagent} />
+        )}
+        {activeTab === "files" && (
+          <FilesDiffPanel workspaceDir={state.workspaceDir} modifiedFiles={state.modifiedFiles} />
+        )}
+      </div>
+    </aside>
+  );
+}

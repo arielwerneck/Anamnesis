@@ -1,0 +1,205 @@
+# Pi Studio — Harness Autônomo Open Source para Windows baseado no Pi
+
+O **Pi Studio** é um harness autônomo de IA com **interface gráfica estruturada** e **executável nativo para Windows (`Pi Studio.exe`)**, construído diretamente sobre o SDK e o sistema modular de extensões do [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi) (`v1.7.0`).
+
+Ele reúne em um único programa local as principais capacidades do fluxo do Claude Code — leitura/edição de código, shell, **Plan Mode**, controle granular de permissões, checklist de tarefas, memória persistente, skills reutilizáveis e **MCP** — somadas a **Multi-Agent paralelo** e **Computer Use nativo no Windows** (captura de tela + Windows UI Automation com **Set-of-Marks**).
+
+---
+
+## Arquitetura Geral
+
+```mermaid
+flowchart TB
+    subgraph WIN["Aplicativo Nativo Windows (desktop-app/Pi Studio.exe)"]
+        WV2["WinForms + Microsoft Edge WebView2<br/>Dark Titlebar (DWM) · PerMonitorV2 DPI · Tray Icon · Single-Instance Mutex"]
+        JOB["Win32 Job Object (KILL_ON_JOB_CLOSE)"]
+    end
+
+    subgraph WEB["Frontend GUI Estruturada (React 19 + TypeScript + Tailwind v4)"]
+        UI["TopBar · LeftSidebar · ChatWorkspace · RightInspector<br/>(Controle do PC / Multi-Agentes / Arquivos & Diffs)"]
+        MODALS["SettingsModal (Multi-Provedor + MCP) · MemorySkillModal"]
+    end
+
+    subgraph SRV["Backend Local (Express + WebSocket ws://127.0.0.1:3847/ws)"]
+        HS["HarnessService + ConfigStore + Web ExtensionUIContext Bridge"]
+        PI["Pi SDK (@earendil-works/pi-coding-agent 1.7.0)<br/>AgentSession · ModelRuntime · DefaultResourceLoader · SessionManager"]
+        EXT["5 Extensões Modulares do Pi + MCP Built-in + Tool Search"]
+    end
+
+    subgraph OS["Driver Nativo Windows (server/computer-use/)"]
+        PS["Worker PowerShell STA Persistente (UTF-8 sem BOM)<br/>C# Add-Type · UIAutomationClient · GDI+ CopyFromScreen · Win32 SendInput"]
+    end
+
+    WV2 <-->|HTTP + WebSocket| SRV
+    WV2 --- UI
+    UI --- MODALS
+    JOB -->|Gerencia ciclo de vida| SRV
+    HS --> PI --> EXT
+    EXT -->|JSONL IPC| PS
+```
+
+---
+
+## Tudo o que Foi Construído
+
+### 1. Aplicativo Desktop Nativo para Windows (`desktop/`)
+Para funcionar como um programa real do Windows sem depender de terminal ou navegador aberto manualmente:
+
+- **[desktop/PiStudioApp.cs](desktop/PiStudioApp.cs)**: executável WinForms x64 (`/target:winexe`, sem janela preta de console) compilado diretamente com o `csc.exe` (.NET Framework 4.x nativo do Windows), contendo:
+  - **Microsoft Edge WebView2 embutido** (perfil isolado em `data/webview2`) com tela de carregamento escura enquanto o backend sobe.
+  - **Barra de título escura nativa** via `DwmSetWindowAttribute` (`DWMWA_USE_IMMERSIVE_DARK_MODE`).
+  - **DPI Awareness (`PerMonitorV2`)** declarado em [desktop/app.manifest](desktop/app.manifest).
+  - **Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)**: garante que, ao fechar o `Pi Studio.exe`, o processo Node.js e o worker PowerShell sejam encerrados automaticamente sem deixar processos órfãos.
+  - **Instância única (`Mutex`)**: abrir o atalho novamente restaura e foca a janela já aberta.
+  - **System Tray (`NotifyIcon`)**: menu de contexto com *Abrir Pi Studio*, *Recarregar Interface*, *Abrir Pasta de Logs* e *Sair*.
+  - **Detecção automática de Node.js e porta livre**: usa a porta `3847` por padrão ou escolhe uma porta livre automaticamente caso esteja ocupada, gravando logs em `data/desktop-backend.log`.
+- **[desktop/generate-icon.ps1](desktop/generate-icon.ps1)**: gera o ícone multi-resolução [desktop/pi-studio.ico](desktop/pi-studio.ico) (`16x16`, `32x32`, `48x48` e `256x256` PNG-in-ICO).
+- **[desktop/build-desktop.ps1](desktop/build-desktop.ps1)**: pipeline completo (`npm.cmd run build:desktop`) que faz o build web, gera o ícone, baixa os assemblies oficiais `Microsoft.Web.WebView2` se necessário, compila `desktop-app/Pi Studio.exe` e cria automaticamente os atalhos na **Área de Trabalho** e no **Menu Iniciar**.
+- **[start-pi-studio.bat](start-pi-studio.bat)**: atalho rápido na raiz que abre `desktop-app\Pi Studio.exe` (e compila automaticamente se ainda não existir).
+
+---
+
+### 2. Driver Nativo de Computer Use para Windows (`server/computer-use/`)
+Projetado para zero compilação C++/node-gyp e alta velocidade de resposta:
+
+- **[server/computer-use/worker.ps1](server/computer-use/worker.ps1)**: processo PowerShell STA persistente que compila uma única vez a classe C# `PiStudioCua.NativeHost` via `Add-Type` e conversa por JSONL (UTF-8 sem BOM forçado em `stdin`/`stdout` para preservar acentos pt-BR):
+  - **Captura de tela + Set-of-Marks (SoM):** captura a tela inteira (com `SetProcessDpiAwarenessContext(-4)` / `SetProcessDPIAware()`), percorre a árvore **Windows UI Automation (`UIAutomationClient`)** com BFS limitado por profundidade, contagem e tempo (evitando travamentos em janelas grandes), coleta elementos interativos (`Button`, `Edit`, `Hyperlink`, `MenuItem`, `TabItem`, `CheckBox`, `RadioButton`, `ComboBox`, `ListItem`, `TreeItem`, `Document`, `Slider`, `Spinner`, `SplitButton`, `DataItem`), gera uma imagem limpa e outra anotada com etiquetas `#1..#N`.
+  - **Interação nativa via Win32 `SendInput`:** cliques (`left`, `right`, `double`, `middle`), digitação Unicode (`KEYEVENTF_UNICODE` — funciona perfeitamente com `ç`, `ã`, `é`, símbolos e quebras de linha), atalhos de teclado (`ctrl`, `alt`, `shift`, `win`, `f1..f12`, setas etc.), rolagem de mouse, arraste suavizado (`drag`), listagem e foco/maximização de janelas (`EnumWindows`, `SetForegroundWindow`, `ShowWindow`) e inicialização de aplicativos/URLs (`Start-Process`).
+  - **Resiliência em sessões bloqueadas/isoladas:** quando `CopyFromScreen` encontra tela bloqueada, UAC ou desktop isolado, retorna um snapshot diagnóstico estruturado (`desktopUnavailable: true`, `desktopName`, `warning`) sem derrubar o worker.
+- **[server/computer-use/windows-driver.ts](server/computer-use/windows-driver.ts)**: gerencia a fila serializada de comandos IPC, auto-restart do worker, cache do último `ComputerSnapshot` para resolver `elementId` (`#N`) em coordenadas físicas `(center.x, center.y)` e trava de segurança **Kill Switch** (`setEnabled(false)` bloqueia imediatamente qualquer ação mutante).
+- **[server/computer-use/smoke-test.ts](server/computer-use/smoke-test.ts)**: teste automatizado (`npm.cmd run test:cua`) validando `ping`, `desktop_info`, `listWindows()`, `screenshot()` e bloqueio do Kill Switch.
+
+---
+
+### 3. Extensões Modulares do Pi (`server/extensions/`)
+Todas as extensões seguem o contrato nativo `ExtensionFactory` do Pi `1.7.0` (`typebox` v1.3, `promptSnippet` em cada tool, hooks `before_agent_start`, `tool_call`, `tool_result`, `session_start` e `session_shutdown`):
+
+1. **[server/extensions/shared-state.ts](server/extensions/shared-state.ts)**: `HarnessBridge` (EventEmitter + estado compartilhado de permissões, Plan Mode, Kill Switch, tarefas, subagentes, snapshots/histórico CUA e arquivos modificados).
+2. **[server/extensions/computer-use.ts](server/extensions/computer-use.ts)**: registra as 10 ferramentas `pc_*` e envia eventos `cua:snapshot`, `cua:windows` e `cua:action` em tempo real para a GUI. O `pc_screenshot` retorna conteúdo multimodal (tabela textual SoM + imagem JPEG anotada).
+3. **[server/extensions/multi-agent.ts](server/extensions/multi-agent.ts)**: registra `spawn_subagent` e `run_subagents_parallel` (até 5 tarefas em paralelo com `Promise.allSettled`). Cada subagente roda em uma `AgentSession` isolada (`SessionManager.inMemory`), compartilha o `ModelRuntime` (permitindo escolher provedor/modelo por papel), possui conjunto de ferramentas restrito por perfil (`researcher`, `coder`, `reviewer`, `computer_operator`, `general`), impede recursão infinita, emite progresso ao vivo e suporta cancelamento individual.
+4. **[server/extensions/plan-and-permissions.ts](server/extensions/plan-and-permissions.ts)**:
+   - **Plan Mode** (`enter_plan_mode`, `exit_plan_mode`, `/plan` e toggle na GUI): restringe as ferramentas ativas via `pi.setActiveTools(...)` para somente leitura, injeta diretrizes na seção `pi_studio_plan_mode` do system prompt e exige aprovação do usuário na GUI (`ctx.ui.confirm`) antes de restaurar as ferramentas de escrita/execução.
+   - **Políticas de Permissão (`pi.on("tool_call")`)**: `ask` (*Perguntar em Mutações*), `workspace_auto` (*Auto no Workspace*), `strict` (*Rigoroso*) e `autonomous` (*Autônomo Total*), com aprovação interativa na GUI (*Permitir uma vez*, *Permitir esta ferramenta nesta sessão* ou *Bloquear*) + proteção fixa contra comandos catastróficos (`rm -rf /`, `Remove-Item -Recurse` na raiz, `format`, `diskpart`, `bcdedit`, `shutdown`, `reg delete HKLM`, `cipher /w:`).
+   - **Lista de Tarefas (`todo_write`)**: persistida via `pi.appendEntry("todo_state", ...)` e sincronizada ao vivo na barra lateral.
+5. **[server/extensions/claude-tools.ts](server/extensions/claude-tools.ts)**: registra `web_fetch`, `web_search` (DuckDuckGo HTML sem API key), `memory_read`, `memory_write`, `memory_delete` (`data/memory/MEMORY.md` global e `.pi/MEMORY.md` do projeto), `list_skills` e `save_skill` (`data/skills/<slug>/SKILL.md`), injetando automaticamente memórias relevantes no system prompt via `before_agent_start`.
+6. **[server/extensions/file-tracker.ts](server/extensions/file-tracker.ts)**: intercepta `tool_result` de `write` e `edit` para registrar arquivos modificados e diffs unificados na aba **Arquivos** da GUI.
+
+---
+
+### 4. Núcleo do Harness, Multi-Provedor e API (`server/core/` e `server/index.ts`)
+- **[server/core/config-store.ts](server/core/config-store.ts)**: gerencia `data/config.json` e gera `data/agent/mcp.json`, mascarando chaves na exposição para o frontend e resolvendo fallback automático de variáveis de ambiente (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`).
+- **[server/core/ui-bridge.ts](server/core/ui-bridge.ts)**: implementa todos os métodos da interface `ExtensionUIContext` do Pi 1.7.0, correlacionando diálogos assíncronos por UUID via WebSocket.
+- **[server/core/harness-service.ts](server/core/harness-service.ts)**: inicializa o Pi SDK com modificadores `tools: ["+grep", "+find", "+ls", "+powershell", "-bash"]` (mantendo todas as ferramentas das extensões ativas), conecta `createMcpExtension()` e `createToolSearchExtension()`, registra dinamicamente provedores locais (`ollama`, `lmstudio`, `custom`) via `modelRuntime.registerProvider(...)`, implementa autodescoberta via `/api/tags` (Ollama) e `/v1/models` (LM Studio), expõe Kill Switch global (`abortAll()`), troca de workspace, gestão de sessões persistidas, compactação de contexto e leitura de arquivos.
+- **[server/index.ts](server/index.ts)**: expõe endpoints REST (`/api/health`, `/api/state`, `/api/workspace`, `/api/workspace/browse` com `FolderBrowserDialog` nativo do Windows, `/api/settings/providers`, `/api/settings/discover`, `/api/memory`, `/api/skills`, `/api/files`, `/api/file`, `/api/cua/capture`, `/api/cua/windows`), WebSocket `/ws` e serve a interface compilada em `dist/web`.
+- **[server/smoke-test.ts](server/smoke-test.ts)**: teste automatizado (`npm.cmd run test:harness`) que valida o registro e ativação das 29 ferramentas (7 built-in + 22 custom), alternância de Plan Mode, round-trip de memória/skills e Kill Switch.
+
+---
+
+### 5. Interface GUI Estruturada (`src/`)
+Construída em **React 19 + TypeScript + Vite + Tailwind CSS v4**, seguindo estética *Operate* dark de alto contraste (`#0B0E14` / `#10151F`, `Inter` + `JetBrains Mono`, numerais tabulares, layout responsivo):
+
+- **[src/components/TopBar.tsx](src/components/TopBar.tsx)**: status WebSocket, seletor de workspace com botão **Procurar Pasta...** nativo do Windows, seletor agrupado de Provedor/Modelo, nível de `Thinking`, toggle **Plan Mode**, política de permissões, toggle **CUA**, botão vermelho **Parar Tudo** (Kill Switch) e **Configurações**.
+- **[src/components/LeftSidebar.tsx](src/components/LeftSidebar.tsx)**: painel recolhível (auto-recolhe abaixo de `1024px`) com 4 abas — **Sessões** (histórico + medidor da janela de contexto + *Compactar*), **Tarefas** (checklist viva + aviso de Plan Mode), **Memória** (`MEMORY.md` e `SKILL.md`) e **Tools** (catálogo filtrável agrupado por categoria).
+- **[src/components/ChatWorkspace.tsx](src/components/ChatWorkspace.tsx)**: stream de conversa com Markdown (`react-markdown` + `remark-gfm`), blocos recolhíveis de raciocínio (`thinking`), cards estruturados de `ToolCall` com parâmetros JSON, saída, duração e miniaturas ampliáveis de screenshots, card interativo de **Aprovação / Diálogo do Agente** e composer com anexo de imagens, chips rápidos e `Steer`/`Follow-up` durante streaming.
+- **[src/components/RightInspector.tsx](src/components/RightInspector.tsx)**: dock direito com 3 painéis dedicados:
+  - **[ComputerUsePanel.tsx](src/components/ComputerUsePanel.tsx)**: viewport ao vivo do desktop Windows com sobreposição interativa de **Set-of-Marks (`#1..#N`)**, clique direto em elementos, lista pesquisável de controles UIA, gerenciador de janelas abertas com botão *Focar* e linha do tempo de ações.
+  - **[SubagentsPanel.tsx](src/components/SubagentsPanel.tsx)**: cards ao vivo de cada subagente (papel, modelo, tempo, tools executadas, stream de saída e cancelamento individual).
+  - **[FilesDiffPanel.tsx](src/components/FilesDiffPanel.tsx)**: lista de arquivos alterados na sessão com visualizador de diff colorido + explorador de arquivos do workspace.
+- **[src/components/SettingsModal.tsx](src/components/SettingsModal.tsx)** e **[src/components/MemorySkillModal.tsx](src/components/MemorySkillModal.tsx)**: configuração de API keys, descoberta automática de modelos Ollama/LM Studio, cadastro manual de modelos custom, servidores MCP, memória e skills.
+
+---
+
+## Catálogo de Ferramentas Ativas (29 Tools)
+
+| Categoria | Ferramentas |
+| :--- | :--- |
+| **Código & Shell (Pi Built-in)** | `read`, `write`, `edit`, `grep`, `find`, `ls`, `powershell` |
+| **Computer Use (Windows)** | `pc_screenshot`, `pc_list_windows`, `pc_focus_window`, `pc_click`, `pc_type`, `pc_hotkey`, `pc_scroll`, `pc_drag`, `pc_launch_app`, `pc_wait` |
+| **Multi-Agent** | `spawn_subagent`, `run_subagents_parallel` |
+| **Planejamento & Tarefas** | `todo_write`, `enter_plan_mode`, `exit_plan_mode` |
+| **Web, Memória & Skills** | `web_fetch`, `web_search`, `memory_read`, `memory_write`, `memory_delete`, `list_skills`, `save_skill` |
+| **Extensível via MCP** | Servidores configurados em *Configurações → Servidores MCP* + `tool_search` |
+
+---
+
+## Estrutura de Arquivos
+
+```text
+pi-studio/
+├── desktop/
+│   ├── PiStudioApp.cs              # App desktop nativo Windows (WinForms + WebView2 + Job Object)
+│   ├── app.manifest                # Manifesto DPI PerMonitorV2 e compatibilidade Windows 10/11
+│   ├── generate-icon.ps1           # Gerador multi-resolução de pi-studio.ico
+│   ├── pi-studio.ico               # Ícone nativo do aplicativo
+│   └── build-desktop.ps1           # Build completo do .exe + criação dos atalhos no Windows
+├── server/
+│   ├── computer-use/
+│   │   ├── worker.ps1              # Worker PowerShell/C# (UIA, GDI+, SendInput Unicode)
+│   │   ├── windows-driver.ts       # Driver IPC + cache Set-of-Marks + Kill Switch
+│   │   └── smoke-test.ts           # Teste automatizado de Computer Use
+│   ├── extensions/
+│   │   ├── shared-state.ts         # Estado e barramento de eventos (HarnessBridge)
+│   │   ├── computer-use.ts         # Extensão Pi: ferramentas pc_*
+│   │   ├── multi-agent.ts          # Extensão Pi: spawn_subagent e run_subagents_parallel
+│   │   ├── plan-and-permissions.ts # Extensão Pi: Plan Mode, permissões e todo_write
+│   │   ├── claude-tools.ts         # Extensão Pi: web_fetch, web_search, memória e skills
+│   │   └── file-tracker.ts         # Extensão Pi: rastreador de diffs de write/edit
+│   ├── core/
+│   │   ├── config-store.ts         # Persistência de configurações, chaves e mcp.json
+│   │   ├── ui-bridge.ts            # Implementação Web de ExtensionUIContext
+│   │   └── harness-service.ts      # Orquestrador central sobre o Pi SDK
+│   ├── index.ts                    # Servidor Express + WebSocket + folder picker nativo
+│   └── smoke-test.ts               # Teste automatizado completo do harness
+├── shared/
+│   └── protocol.ts                 # Tipos compartilhados entre servidor e frontend
+├── src/
+│   ├── hooks/useHarness.ts         # Cliente WebSocket + ações REST
+│   ├── components/                 # TopBar, LeftSidebar, ChatWorkspace, RightInspector,
+│   │                               # ComputerUsePanel, SubagentsPanel, FilesDiffPanel,
+│   │                               # SettingsModal, MemorySkillModal
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+├── start-pi-studio.bat             # Launcher rápido no Windows
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+└── tsconfig.server.json
+```
+
+---
+
+## Pré-requisitos e Uso
+
+### Pré-requisitos
+- **Windows 10/11 (x64)** com **Microsoft Edge WebView2 Runtime** (pré-instalado no Windows 11 e Windows 10 atualizado) e **.NET Framework 4.x** (`csc.exe` nativo do Windows).
+- **Node.js `>= 22.19`** (testado com Node `v24.19.0`).
+
+### Instalação e Build do Programa Windows
+```powershell
+npm.cmd install
+npm.cmd run build:desktop
+```
+
+O comando `build:desktop`:
+1. Compila o frontend React (`dist/web`) e valida os tipos do servidor (`tsc`).
+2. Gera `desktop/pi-studio.ico` e baixa os assemblies do WebView2 se necessário.
+3. Compila `desktop-app/Pi Studio.exe`.
+4. Cria os atalhos na **Área de Trabalho** e no **Menu Iniciar**.
+
+### Outros Comandos Úteis
+| Comando | Descrição |
+| :--- | :--- |
+| `npm.cmd run dev` | Roda backend (`tsx watch`) + frontend Vite (`:5173`) em modo desenvolvimento |
+| `npm.cmd run build` | Compila a interface web (`dist/web`) e verifica tipos do servidor |
+| `npm.cmd run start` | Inicia o servidor local em `http://127.0.0.1:3847` |
+| `npm.cmd run build:desktop` | Compila `desktop-app/Pi Studio.exe` e instala os atalhos do Windows |
+| `npm.cmd run test:cua` | Smoke test do driver nativo de Computer Use (ping, desktop info, captura e Kill Switch) |
+| `npm.cmd run test:harness` | Smoke test do Pi SDK (extensões, 29 tools ativas, Plan Mode, memória e skills) |
+
+---
+
+## Decisões Técnicas e Segurança
+- **Segredos fora do repositório:** a pasta `data/` inteira (contendo `config.json`, `agent/auth.json`, sessões, logs e cache do WebView2) está listada no `.gitignore`.
+- **Proteção contra ações destrutivas:** além do Kill Switch global (*Parar Tudo*) e das políticas de aprovação interativa, comandos destrutivos críticos no shell são bloqueados independentemente do modo de permissão.
+- **Compatibilidade com Pi 1.7.0:** utiliza `typebox` (`^1.3.27`), assinatura `execute(toolCallId, params, signal, onUpdate, ctx)` e modificadores `+/-` em `tools` para manter todas as ferramentas das extensões ativas sem criar allowlist fechada.
