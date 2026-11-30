@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type {
@@ -41,6 +43,17 @@ export function maskSecret(secret: string | undefined): string | undefined {
   return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
 }
 
+function protectKeys(value: string, operation: "Protect" | "Unprotect") {
+  const script = `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; $bytes=[Convert]::FromBase64String([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::${operation}($bytes,$null,'CurrentUser'))`;
+  const input = operation === "Protect" ? Buffer.from(value).toString("base64") : value;
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    input, encoding: "utf8", windowsHide: true, timeout: 15000,
+  });
+  if (result.status !== 0) throw new Error("Falha ao acessar credenciais protegidas pelo Windows.");
+  const output = result.stdout.trim();
+  return operation === "Protect" ? output : Buffer.from(output, "base64").toString("utf8");
+}
+
 export class ConfigStore {
   readonly configPath: string;
   readonly mcpPath: string;
@@ -72,15 +85,17 @@ export class ConfigStore {
     await fs.mkdir(this.agentDir, { recursive: true });
     try {
       const raw = await fs.readFile(this.configPath, "utf8");
-      const parsed = JSON.parse(raw) as Partial<StoredConfig>;
+      const { protectedKeys, ...parsed } = JSON.parse(raw) as Partial<StoredConfig> & { protectedKeys?: string };
       this.config = {
         ...this.config,
         ...parsed,
-        apiKeys: { ...(parsed.apiKeys ?? {}) },
+        apiKeys: protectedKeys ? JSON.parse(protectKeys(protectedKeys, "Unprotect")) : parsed.apiKeys ?? {},
         customModels: Array.isArray(parsed.customModels) ? parsed.customModels : [],
         mcpServers: Array.isArray(parsed.mcpServers) ? parsed.mcpServers : [],
       };
-    } catch {
+      if (parsed.apiKeys) await this.save();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       await this.save();
     }
     await this.syncMcpJson();
@@ -106,7 +121,11 @@ export class ConfigStore {
 
   async save(): Promise<void> {
     await fs.mkdir(this.dataDir, { recursive: true });
-    await fs.writeFile(this.configPath, JSON.stringify(this.config, null, 2), "utf8");
+    const { apiKeys, ...settings } = this.config;
+    const protectedKeys = Object.values(apiKeys).some(Boolean) ? protectKeys(JSON.stringify(apiKeys), "Protect") : undefined;
+    const temporary = this.configPath + "." + randomUUID();
+    await fs.writeFile(temporary, JSON.stringify({ ...settings, protectedKeys }, null, 2), "utf8");
+    await fs.rename(temporary, this.configPath);
   }
 
   async syncMcpJson(): Promise<void> {

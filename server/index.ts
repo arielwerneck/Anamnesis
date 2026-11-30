@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import cors from "cors";
+import { randomBytes } from "node:crypto";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
 import type { ClientMessage, ServerEvent } from "../shared/protocol.js";
@@ -22,7 +22,19 @@ async function main() {
   await harness.init();
 
   const app = express();
-  app.use(cors());
+  const suppliedToken = process.env.PI_STUDIO_TOKEN;
+  delete process.env.PI_STUDIO_TOKEN;
+  const token = suppliedToken || randomBytes(32).toString("hex");
+  const origins = new Set([`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`]);
+  if (process.env.PI_STUDIO_DEV === "1") {
+    origins.add("http://localhost:5173");
+    origins.add("http://127.0.0.1:5173");
+  }
+  app.use("/api", (req, res, next) => {
+    if (req.headers.origin && !origins.has(req.headers.origin)) return void res.sendStatus(403);
+    if (req.headers.authorization !== `Bearer ${token}`) return void res.sendStatus(401);
+    next();
+  });
   app.use(express.json({ limit: "12mb" }));
 
   app.get("/api/health", (_req, res) => {
@@ -202,7 +214,8 @@ async function main() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  const wss = new WebSocketServer({ server, path: "/ws",
+    verifyClient: ({ req, origin }: { req: http.IncomingMessage; origin: string }) => origins.has(origin) && req.headers["sec-websocket-protocol"] === token });
 
   const sendToSocket = (ws: WebSocket, event: ServerEvent) => {
     if (ws.readyState === WebSocket.OPEN) {
@@ -318,7 +331,10 @@ async function main() {
   process.on("SIGTERM", () => void shutdown());
 
   server.listen(PORT, "127.0.0.1", () => {
-    console.log(`Pi Studio server listening on http://127.0.0.1:${PORT}`);
+    if (!suppliedToken) {
+      const port = process.env.PI_STUDIO_DEV === "1" ? 5173 : PORT;
+      console.log(`Abra http://127.0.0.1:${port}/#token=${token}`);
+    }
   });
 }
 

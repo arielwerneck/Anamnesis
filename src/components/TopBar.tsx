@@ -1,3 +1,4 @@
+import { sessionToken, apiFetch } from "../session";
 import { useState } from "react";
 import {
   Brain,
@@ -62,7 +63,7 @@ export function TopBar({
     setWsError(null);
     setBrowsingWs(true);
     try {
-      const res = await fetch("/api/workspace/browse", { method: "POST" });
+      const res = await apiFetch("/api/workspace/browse", { method: "POST" });
       const data = (await res.json()) as { cancelled?: boolean; workspaceDir?: string; error?: string };
       if (!res.ok) throw new Error(data.error || "Não foi possível abrir o seletor de pastas.");
       if (!data.cancelled && data.workspaceDir) {

@@ -1,3 +1,4 @@
+import { sessionToken, apiFetch } from "../session";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ChatAssistantItem,
@@ -48,7 +49,7 @@ export function useHarness() {
 
   const refreshMemoryAndSkills = useCallback(async () => {
     try {
-      const [memRes, skillsRes] = await Promise.all([fetch("/api/memory"), fetch("/api/skills")]);
+      const [memRes, skillsRes] = await Promise.all([apiFetch("/api/memory"), apiFetch("/api/skills")]);
       if (memRes.ok) {
         setMemory(await memRes.json());
       }
@@ -257,7 +258,7 @@ export function useHarness() {
       if (!active) return;
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/ws`;
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(wsUrl, sessionToken || "unauthenticated");
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -306,7 +307,7 @@ export function useHarness() {
 
   const setWorkspace = useCallback(
     async (workspaceDir: string) => {
-      const res = await fetch("/api/workspace", {
+      const res = await apiFetch("/api/workspace", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ workspaceDir }),
@@ -331,7 +332,7 @@ export function useHarness() {
       customModels?: LocalModelDefinition[];
       mcpServers?: McpServerSetting[];
     }) => {
-      const res = await fetch("/api/settings/providers", {
+      const res = await apiFetch("/api/settings/providers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -345,7 +346,7 @@ export function useHarness() {
 
   const discoverLocalModels = useCallback(
     async (provider: "ollama" | "lmstudio", baseUrl?: string) => {
-      const res = await fetch("/api/settings/discover", {
+      const res = await apiFetch("/api/settings/discover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider, baseUrl }),
@@ -360,7 +361,7 @@ export function useHarness() {
 
   const saveMemory = useCallback(
     async (scope: "global" | "project", content: string) => {
-      const res = await fetch("/api/memory", {
+      const res = await apiFetch("/api/memory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scope, content }),
@@ -374,7 +375,7 @@ export function useHarness() {
 
   const saveSkill = useCallback(
     async (name: string, description: string, content: string) => {
-      const res = await fetch("/api/skills", {
+      const res = await apiFetch("/api/skills", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, description, content }),
@@ -387,7 +388,7 @@ export function useHarness() {
   );
 
   const captureScreenRest = useCallback(async () => {
-    const res = await fetch("/api/cua/capture", { method: "POST" });
+    const res = await apiFetch("/api/cua/capture", { method: "POST" });
     if (!res.ok) {
       const err = (await res.json()) as { error?: string };
       throw new Error(err.error || "Erro ao capturar tela.");
@@ -396,7 +397,7 @@ export function useHarness() {
   }, []);
 
   const listWindowsRest = useCallback(async () => {
-    const res = await fetch("/api/cua/windows");
+    const res = await apiFetch("/api/cua/windows");
     if (!res.ok) throw new Error("Erro ao listar janelas.");
     const data = (await res.json()) as { windows: DesktopWindowInfo[] };
     setState((prev) => (prev ? { ...prev, windows: data.windows } : prev));

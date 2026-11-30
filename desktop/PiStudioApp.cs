@@ -268,7 +268,7 @@ namespace PiStudioDesktop
                     return;
                 }
 
-                string appUrl = "http://127.0.0.1:" + _port + "/";
+                string appUrl = "http://127.0.0.1:" + _port + "/#token=" + _sessionToken;
                 _webView.CoreWebView2.Navigate(appUrl);
             }
             catch (Exception ex)
@@ -336,6 +336,8 @@ namespace PiStudioDesktop
             throw new FileNotFoundException("Node.js (node.exe) não encontrado no sistema. Instale o Node.js 22+.");
         }
 
+        private readonly string _sessionToken = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+
         private void StartBackendProcess()
         {
             string nodeExe = FindNodeExecutable();
@@ -360,6 +362,7 @@ namespace PiStudioDesktop
             psi.RedirectStandardError = true;
             psi.StandardOutputEncoding = Encoding.UTF8;
             psi.StandardErrorEncoding = Encoding.UTF8;
+            psi.EnvironmentVariables["PI_STUDIO_TOKEN"] = _sessionToken;
             psi.EnvironmentVariables["PORT"] = _port.ToString();
             psi.EnvironmentVariables["NODE_ENV"] = "production";
 
@@ -390,6 +393,8 @@ namespace PiStudioDesktop
                     try
                     {
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                        req.AllowAutoRedirect = false;
+                        req.Headers["Authorization"] = "Bearer " + _sessionToken;
                         req.Method = "GET";
                         req.Timeout = 1200;
                         using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())

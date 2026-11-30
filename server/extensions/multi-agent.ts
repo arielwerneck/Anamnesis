@@ -1,3 +1,4 @@
+import { registerToolPolicy } from "./plan-and-permissions.js";
 import crypto from "node:crypto";
 import type { Model } from "@earendil-works/pi-ai";
 import {
@@ -73,7 +74,7 @@ const ROLE_TOOLS: Record<SubagentRole, string[]> = {
 function createHeadlessSubagentUIContext(): ExtensionUIContext {
   const noop = () => {};
   return {
-    select: async (_title, options) => options[0],
+    select: async () => undefined,
     confirm: async () => false,
     input: async () => undefined,
     editor: async () => undefined,
@@ -178,6 +179,7 @@ async function runSingleSubagent(
 
   try {
     const roleExtension: ExtensionFactory = (subPi) => {
+      registerToolPolicy(subPi, bridge, false);
       subPi.on("before_agent_start", async (event) => {
         event.systemPromptOptions.sections["pi_studio_subagent_role"] = [
           ROLE_DESCRIPTIONS[params.role],

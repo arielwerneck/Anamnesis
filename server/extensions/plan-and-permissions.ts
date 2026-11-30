@@ -1,4 +1,4 @@
-import path from "node:path";
+import { workspacePath } from "../core/workspace-path.js";
 import { type ExtensionAPI, type ExtensionFactory, isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import type { TodoItem } from "../../shared/protocol.js";
@@ -42,14 +42,6 @@ const DESTRUCTIVE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\breg\s+delete\s+HKLM\b/i, label: "exclusão no registro HKLM" },
   { pattern: /\bcipher\s+\/w:/i, label: "limpeza destrutiva de disco" },
 ];
-
-function isInsideWorkspace(workspaceDir: string, rawTarget: string): boolean {
-  if (!rawTarget) return false;
-  const base = path.resolve(workspaceDir);
-  const resolved = path.resolve(base, rawTarget);
-  const rel = path.relative(base, resolved);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
-}
 
 function getRiskLevel(toolName: string): "low" | "medium" | "high" {
   if (toolName === "powershell" || toolName === "bash" || toolName === "pc_launch_app") return "high";
@@ -259,109 +251,114 @@ export function createPlanAndPermissionsExtension(
       },
     });
 
-    pi.on("tool_call", async (event, ctx) => {
-      // 1) Guardião do Modo Planejamento
-      if (bridge.planMode && !READ_ONLY_TOOL_SET.has(event.toolName)) {
-        return {
-          block: true,
-          reason:
-            "Modo Planejamento ativo (somente leitura). Chame exit_plan_mode com o resumo do plano para pedir aprovação ao usuário.",
-        };
-      }
+    registerToolPolicy(pi, bridge);
+  };
+}
 
-      // 2) Guardião fixo contra comandos catastróficos
-      if (isToolCallEventType("powershell", event) || isToolCallEventType("bash", event)) {
-        const cmd = String(event.input.command ?? "");
-        for (const rule of DESTRUCTIVE_PATTERNS) {
-          if (rule.pattern.test(cmd)) {
-            return {
-              block: true,
-              reason: `Comando bloqueado pela proteção fixa de segurança (${rule.label}).`,
-            };
-          }
-        }
-      }
-
-      // 3) Ferramentas somente leitura passam sem prompt
-      if (READ_ONLY_TOOL_SET.has(event.toolName)) {
-        return undefined;
-      }
-
-      // 4) Kill switch do Computer Use
-      if (MUTATING_CUA_TOOLS.has(event.toolName) && !bridge.computerUseEnabled) {
-        return {
-          block: true,
-          reason: "Computer Use está pausado pelo usuário (Kill Switch ativo).",
-        };
-      }
-
-      const mode = bridge.permissionMode;
-      if (mode === "autonomous") {
-        return undefined;
-      }
-
-      if (mode === "workspace_auto") {
-        if (isToolCallEventType("write", event) || isToolCallEventType("edit", event)) {
-          if (isInsideWorkspace(bridge.workspaceDir, String(event.input.path ?? ""))) {
-            return undefined;
-          }
-        }
-        if (
-          event.toolName === "memory_write" ||
-          event.toolName === "memory_delete" ||
-          event.toolName === "save_skill" ||
-          event.toolName === "spawn_subagent" ||
-          event.toolName === "run_subagents_parallel"
-        ) {
-          return undefined;
-        }
-      }
-
-      if (mode !== "strict" && bridge.sessionAllowedTools.has(event.toolName)) {
-        return undefined;
-      }
-
-      if (!ctx.hasUI) {
-        return {
-          block: true,
-          reason: `Permissão negada automaticamente para "${event.toolName}" (sem UI interativa).`,
-        };
-      }
-
-      const options =
-        mode === "strict"
-          ? ["Permitir uma vez", "Bloquear"]
-          : ["Permitir uma vez", "Permitir esta ferramenta nesta sessão", "Bloquear"];
-
-      const inputRecord = event.input as Record<string, unknown>;
-      bridge.setPendingDialogContext({
-        toolName: event.toolName,
-        toolArgs: inputRecord,
-        riskLevel: getRiskLevel(event.toolName),
-      });
-
-      let choice: string | undefined;
-      try {
-        choice = await ctx.ui.select(
-          `Autorizar ferramenta: ${event.toolName}`,
-          options,
-        );
-      } finally {
-        bridge.setPendingDialogContext(null);
-      }
-
-      if (choice === "Permitir uma vez") {
-        return undefined;
-      }
-      if (choice === "Permitir esta ferramenta nesta sessão") {
-        bridge.sessionAllowedTools.add(event.toolName);
-        return undefined;
-      }
-
+export function registerToolPolicy(pi: ExtensionAPI, bridge: HarnessBridge, interactive = true) {
+  pi.on("tool_call", async (event, ctx) => {
+    // 1) Guardião do Modo Planejamento
+    if (bridge.planMode && !READ_ONLY_TOOL_SET.has(event.toolName)) {
       return {
         block: true,
-        reason: `Ação "${event.toolName}" (${summarizeToolArgs(event.toolName, inputRecord)}) recusada pelo usuário.`,
+        reason:
+          "Modo Planejamento ativo (somente leitura). Chame exit_plan_mode com o resumo do plano para pedir aprovação ao usuário.",
       };
+    }
+
+    // 2) Guardião fixo contra comandos catastróficos
+    if (isToolCallEventType("powershell", event) || isToolCallEventType("bash", event)) {
+      const cmd = String(event.input.command ?? "");
+      for (const rule of DESTRUCTIVE_PATTERNS) {
+        if (rule.pattern.test(cmd)) {
+          return {
+            block: true,
+            reason: `Comando bloqueado pela proteção fixa de segurança (${rule.label}).`,
+          };
+        }
+      }
+    }
+
+    // 3) Ferramentas somente leitura passam sem prompt
+    if (READ_ONLY_TOOL_SET.has(event.toolName)) {
+      return undefined;
+    }
+
+    // 4) Kill switch do Computer Use
+    if (MUTATING_CUA_TOOLS.has(event.toolName) && !bridge.computerUseEnabled) {
+      return {
+        block: true,
+        reason: "Computer Use está pausado pelo usuário (Kill Switch ativo).",
+      };
+    }
+
+    const mode = bridge.permissionMode;
+    if (mode === "autonomous") {
+      return undefined;
+    }
+
+    if (mode === "workspace_auto") {
+      if (isToolCallEventType("write", event) || isToolCallEventType("edit", event)) {
+        try {
+          await workspacePath(bridge.workspaceDir, String(event.input.path ?? ""), true);
+          return undefined;
+        } catch { /* Outside workspace requires approval. */ }
+      }
+      if (
+        event.toolName === "memory_write" ||
+        event.toolName === "memory_delete" ||
+        event.toolName === "save_skill" ||
+        event.toolName === "spawn_subagent" ||
+        event.toolName === "run_subagents_parallel"
+      ) {
+        return undefined;
+      }
+    }
+
+    if (mode !== "strict" && bridge.sessionAllowedTools.has(event.toolName)) {
+      return undefined;
+    }
+
+    if (!interactive || !ctx.hasUI) {
+      return {
+        block: true,
+        reason: `Permissão negada automaticamente para "${event.toolName}" (sem UI interativa).`,
+      };
+    }
+
+    const options =
+      mode === "strict"
+        ? ["Permitir uma vez", "Bloquear"]
+        : ["Permitir uma vez", "Permitir esta ferramenta nesta sessão", "Bloquear"];
+
+    const inputRecord = event.input as Record<string, unknown>;
+    bridge.setPendingDialogContext({
+      toolName: event.toolName,
+      toolArgs: inputRecord,
+      riskLevel: getRiskLevel(event.toolName),
     });
-  };
+
+    let choice: string | undefined;
+    try {
+      choice = await ctx.ui.select(
+        `Autorizar ferramenta: ${event.toolName}`,
+        options,
+      );
+    } finally {
+      bridge.setPendingDialogContext(null);
+    }
+
+    if (choice === "Permitir uma vez") {
+      return undefined;
+    }
+    if (choice === "Permitir esta ferramenta nesta sessão") {
+      bridge.sessionAllowedTools.add(event.toolName);
+      return undefined;
+    }
+
+    return {
+      block: true,
+      reason: `Ação "${event.toolName}" (${summarizeToolArgs(event.toolName, inputRecord)}) recusada pelo usuário.`,
+    };
+  });
 }

@@ -12,6 +12,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    strictPort: true,
+    fs: { deny: ["**/data/**", "**/.git/**", "**/.env*", "**/*.{crt,pem}"] },
     proxy: {
       "/api": {
         target: "http://localhost:3847",

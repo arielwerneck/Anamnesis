@@ -203,3 +203,7 @@ O comando `build:desktop`:
 - **Segredos fora do repositório:** a pasta `data/` inteira (contendo `config.json`, `agent/auth.json`, sessões, logs e cache do WebView2) está listada no `.gitignore`.
 - **Proteção contra ações destrutivas:** além do Kill Switch global (*Parar Tudo*) e das políticas de aprovação interativa, comandos destrutivos críticos no shell são bloqueados independentemente do modo de permissão.
 - **Compatibilidade com Pi 1.7.0:** utiliza `typebox` (`^1.3.27`), assinatura `execute(toolCallId, params, signal, onUpdate, ctx)` e modificadores `+/-` em `tools` para manter todas as ferramentas das extensões ativas sem criar allowlist fechada.
+
+### Acesso local e permissões
+
+No desktop a autenticação é automática. No modo web ou de desenvolvimento, abra o link privado impresso pelo servidor. Cada inicialização gera uma nova credencial. As chaves dos provedores salvas pela interface são migradas para DPAPI do usuário Windows. Subagentes seguem a política da sessão e recusam ações que exigiriam confirmação interativa. O filtro de comandos é uma proteção adicional e não isola o PowerShell. Rode `npm.cmd run test:security` para validar caminhos, política delegada e migração de credenciais.

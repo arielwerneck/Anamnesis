@@ -1,3 +1,4 @@
+import { apiFetch } from "../session";
 import { useEffect, useState } from "react";
 import { ArrowLeft, FileCode2, FileDiff, Folder, RefreshCw } from "lucide-react";
 import type { ModifiedFileRecord } from "@shared/protocol";
@@ -25,7 +26,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
   const loadDir = async (subPath: string) => {
     setError(null);
     try {
-      const res = await fetch(`/api/files?path=${encodeURIComponent(subPath)}`);
+      const res = await apiFetch(`/api/files?path=${encodeURIComponent(subPath)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao listar arquivos");
       setEntries(data.entries ?? []);
@@ -38,7 +39,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
   const openFile = async (relPath: string) => {
     setError(null);
     try {
-      const res = await fetch(`/api/file?path=${encodeURIComponent(relPath)}`);
+      const res = await apiFetch(`/api/file?path=${encodeURIComponent(relPath)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao ler arquivo");
       setPreviewFile({ path: data.path, content: data.content });

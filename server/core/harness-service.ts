@@ -1,3 +1,4 @@
+import { workspacePath } from "./workspace-path.js";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -1032,10 +1033,7 @@ export class HarnessService {
 
   async listWorkspaceFiles(subPath = ""): Promise<Array<{ name: string; path: string; isDirectory: boolean; size: number }>> {
     const base = path.resolve(this.bridge.workspaceDir);
-    const target = path.resolve(base, subPath);
-    if (!target.startsWith(base)) {
-      throw new Error("Acesso fora do workspace não permitido.");
-    }
+    const target = await workspacePath(base, subPath);
     const entries = await fs.readdir(target, { withFileTypes: true });
     const ignored = new Set(["node_modules", ".git", "dist"]);
     const results: Array<{ name: string; path: string; isDirectory: boolean; size: number }> = [];
@@ -1065,10 +1063,7 @@ export class HarnessService {
 
   async readWorkspaceFile(relPath: string): Promise<{ path: string; content: string; truncated: boolean }> {
     const base = path.resolve(this.bridge.workspaceDir);
-    const target = path.resolve(base, relPath);
-    if (!target.startsWith(base)) {
-      throw new Error("Acesso fora do workspace não permitido.");
-    }
+    const target = await workspacePath(base, relPath);
     const raw = await fs.readFile(target, "utf8");
     const limit = 120_000;
     return {

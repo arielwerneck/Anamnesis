@@ -6,11 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n SERVER,WEB -c cyan,magenta \"npm.cmd run dev:server\" \"npm.cmd run dev:web\"",
-    "dev:server": "tsx watch server/index.ts",
+    "dev:server": "set PI_STUDIO_DEV=1&& tsx watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build && tsc -p tsconfig.server.json --noEmit",
     "build:desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/build-desktop.ps1",
     "start": "tsx server/index.ts",
+    "test:security": "tsx server/security-test.ts",
     "test:cua": "tsx server/computer-use/smoke-test.ts",
     "test:harness": "tsx server/smoke-test.ts"
   },
