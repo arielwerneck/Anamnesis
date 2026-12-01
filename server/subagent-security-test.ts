@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { subagentToolBlockReason as check } from "./extensions/multi-agent.js";
+const base = { planMode: false, permissionMode: "strict", computerUseEnabled: true };
+assert.equal(check("researcher", "read", {}, base), undefined);
+assert.ok(check("researcher", "write", {}, { ...base, permissionMode: "autonomous" }));
+assert.ok(check("researcher", "powershell", {}, { ...base, permissionMode: "autonomous" }));
+assert.ok(check("coder", "write", {}, base));
+assert.ok(check("coder", "powershell", { command: "Get-ChildItem" }, { ...base, permissionMode: "ask" }));
+assert.ok(check("coder", "write", {}, { ...base, permissionMode: "autonomous", planMode: true }));
+assert.equal(check("coder", "write", {}, { ...base, permissionMode: "autonomous" }), undefined);
+assert.ok(check("coder", "powershell", { command: "shutdown /s" }, { ...base, permissionMode: "autonomous" }));
+assert.ok(check("computer_operator", "pc_click", {}, { ...base, permissionMode: "autonomous", computerUseEnabled: false }));
+assert.ok(check("coder", "run_subagents_parallel", {}, { ...base, permissionMode: "autonomous" }));
+console.log("[PASS] Permissões de subagentes, Plan Mode e Kill Switch");

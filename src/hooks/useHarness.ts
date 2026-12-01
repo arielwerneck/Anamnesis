@@ -253,7 +253,15 @@ export function useHarness() {
   useEffect(() => {
     let active = true;
 
-    const connect = () => {
+    const connect = async () => {
+      if (!active) return;
+      try {
+        const response = await fetch("/api/session", { method: "POST", headers: { "X-Pi-Studio": "1" } });
+        if (!response.ok) throw new Error("Falha ao iniciar sessão local");
+      } catch {
+        if (active) reconnectTimerRef.current = window.setTimeout(() => void connect(), 1800);
+        return;
+      }
       if (!active) return;
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -278,7 +286,7 @@ export function useHarness() {
       ws.onclose = () => {
         if (!active) return;
         setConnected(false);
-        reconnectTimerRef.current = window.setTimeout(connect, 1800);
+        reconnectTimerRef.current = window.setTimeout(() => void connect(), 1800);
       };
 
       ws.onerror = () => {
@@ -286,7 +294,7 @@ export function useHarness() {
       };
     };
 
-    connect();
+    void connect();
 
     return () => {
       active = false;

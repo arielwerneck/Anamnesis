@@ -826,8 +826,17 @@ export class HarnessService {
   }
 
   async setWorkspaceDir(nextDir: string): Promise<void> {
+    if (!nextDir.trim()) throw new Error("Informe o caminho de uma pasta.");
     const resolved = path.resolve(nextDir.trim());
-    const stat = await fs.stat(resolved);
+    let stat;
+    try {
+      stat = await fs.stat(resolved);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR") throw new Error("Pasta não encontrada. Confira o caminho e tente novamente.");
+      if (code === "EACCES" || code === "EPERM") throw new Error("Sem permissão para acessar esta pasta. Escolha outra pasta ou verifique as permissões.");
+      throw err;
+    }
     if (!stat.isDirectory()) {
       throw new Error(`O caminho "${resolved}" não é um diretório válido.`);
     }
@@ -923,9 +932,17 @@ export class HarnessService {
     const cfg = this.configStore.get();
     const rawBase = (baseUrlOverride || (provider === "ollama" ? cfg.ollamaBaseUrl : cfg.lmstudioBaseUrl)).replace(/\/+$/, "");
 
+    const fetchModels = async (url: string, label: string) => {
+      try {
+        return await fetch(url, { signal: AbortSignal.timeout(5000) });
+      } catch {
+        throw new Error(`Não foi possível conectar ao ${label}. Verifique se o serviço está em execução e confira o endereço.`);
+      }
+    };
+
     if (provider === "ollama") {
       const rootUrl = rawBase.replace(/\/v1$/i, "");
-      const res = await fetch(`${rootUrl}/api/tags`, { signal: AbortSignal.timeout(5000) });
+      const res = await fetchModels(`${rootUrl}/api/tags`, "Ollama");
       if (!res.ok) throw new Error(`Ollama respondeu HTTP ${res.status}`);
       const json = (await res.json()) as { models?: Array<{ name: string }> };
       const discovered: LocalModelDefinition[] = (json.models ?? []).map((m) => ({
@@ -946,7 +963,7 @@ export class HarnessService {
     }
 
     const v1Base = rawBase.endsWith("/v1") ? rawBase : `${rawBase}/v1`;
-    const res = await fetch(`${v1Base}/models`, { signal: AbortSignal.timeout(5000) });
+    const res = await fetchModels(`${v1Base}/models`, "LM Studio");
     if (!res.ok) throw new Error(`LM Studio respondeu HTTP ${res.status}`);
     const json = (await res.json()) as { data?: Array<{ id: string }> };
     const discovered: LocalModelDefinition[] = (json.data ?? []).map((m) => ({

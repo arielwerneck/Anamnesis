@@ -196,6 +196,8 @@ O comando `build:desktop`:
 | `npm.cmd run build:desktop` | Compila `desktop-app/Pi Studio.exe` e instala os atalhos do Windows |
 | `npm.cmd run test:cua` | Smoke test do driver nativo de Computer Use (ping, desktop info, captura e Kill Switch) |
 | `npm.cmd run test:harness` | Smoke test do Pi SDK (extensões, 29 tools ativas, Plan Mode, memória e skills) |
+| `npm.cmd run test:security` | Testa migração de chaves, sessão local, origens e WebSocket |
+| `npm.cmd run test:subagent-security` | Testa as restrições de ferramentas e permissões dos subagentes |
 
 ---
 
@@ -203,3 +205,13 @@ O comando `build:desktop`:
 - **Segredos fora do repositório:** a pasta `data/` inteira (contendo `config.json`, `agent/auth.json`, sessões, logs e cache do WebView2) está listada no `.gitignore`.
 - **Proteção contra ações destrutivas:** além do Kill Switch global (*Parar Tudo*) e das políticas de aprovação interativa, comandos destrutivos críticos no shell são bloqueados independentemente do modo de permissão.
 - **Compatibilidade com Pi 1.7.0:** utiliza `typebox` (`^1.3.27`), assinatura `execute(toolCallId, params, signal, onUpdate, ctx)` e modificadores `+/-` em `tools` para manter todas as ferramentas das extensões ativas sem criar allowlist fechada.
+
+### Proteção local e credenciais
+
+As chaves de provedores salvas na interface são protegidas pelo Windows DPAPI, vinculadas à conta Windows que as salvou. Chaves antigas em `data/config.json` são migradas ao iniciar; mantenha backups protegidos e use variáveis de ambiente para evitar gravá-las no aplicativo. Dados protegidos não podem ser restaurados em outra conta sem a proteção de chaves do Windows correspondente. Se a descriptografia falhar, a inicialização falha sem substituir o arquivo.
+
+A API e o WebSocket exigem uma sessão local, e o servidor valida host e origem para bloquear acesso de sites externos. A porta de desenvolvimento do Vite é aceita apenas com `PI_STUDIO_DEV=1`, configurado pelo comando `npm.cmd run dev`. Essa proteção não isola processos maliciosos executados na mesma conta Windows.
+
+**Limitação:** variáveis de ambiente dos servidores MCP são gravadas em texto em `data/config.json` e `data/agent/mcp.json`, pois o Pi as lê nesse formato; outros arquivos criados pelo SDK também podem conter dados sensíveis. Restrinja o acesso à pasta `data/` e evite colocar credenciais MCP diretamente na configuração quando possível.
+
+Subagentes não possuem interface para pedir aprovações individuais. Nos modos de permissão restritivos, suas ações de escrita, comandos e outras mutações são bloqueadas; realize essas ações na sessão principal. No modo Autônomo Total, continuam valendo as restrições de papel, o Plan Mode, as proteções fixas e o Kill Switch.

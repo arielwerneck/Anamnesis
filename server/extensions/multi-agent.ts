@@ -14,6 +14,7 @@ import type { SubagentRole, SubagentState } from "../../shared/protocol.js";
 import type { WindowsComputerDriver } from "../computer-use/windows-driver.js";
 import { createClaudeToolsExtension } from "./claude-tools.js";
 import { createComputerUseExtension } from "./computer-use.js";
+import { DESTRUCTIVE_PATTERNS } from "./plan-and-permissions.js";
 import type { HarnessBridge } from "./shared-state.js";
 
 export interface MultiAgentRuntimeContext {
@@ -69,6 +70,31 @@ const ROLE_TOOLS: Record<SubagentRole, string[]> = {
     "pc_list_windows",
   ],
 };
+
+// Subagents do not have an interactive approval UI. Fail closed for operations
+// that need approval; approving the parent tool is not approval for future writes.
+const SUBAGENT_READ_ONLY = new Set([
+  "read", "grep", "find", "ls", "web_fetch", "web_search", "memory_read", "list_skills",
+  "pc_screenshot", "pc_list_windows",
+]);
+export function subagentToolBlockReason(
+  role: SubagentRole, tool: string, input: Record<string, unknown>,
+  policy: { planMode: boolean; permissionMode: string; computerUseEnabled: boolean },
+): string | undefined {
+  if (!ROLE_TOOLS[role].includes(tool)) return `Ferramenta não permitida para o papel ${role}.`;
+  if (policy.planMode && !SUBAGENT_READ_ONLY.has(tool)) return "Modo Planejamento permite apenas leitura.";
+  if (tool.startsWith("pc_") && !SUBAGENT_READ_ONLY.has(tool) && !policy.computerUseEnabled) {
+    return "Computer Use está pausado pelo usuário.";
+  }
+  if (tool === "powershell" || tool === "bash") {
+    const command = String(input.command ?? "");
+    if (DESTRUCTIVE_PATTERNS.some((rule) => rule.pattern.test(command))) return "Comando destrutivo bloqueado pela política de segurança.";
+  }
+  if (!SUBAGENT_READ_ONLY.has(tool) && policy.permissionMode !== "autonomous") {
+    return "Subagentes não podem solicitar aprovação interativa; execute esta ação na sessão principal.";
+  }
+  return undefined;
+}
 
 function createHeadlessSubagentUIContext(): ExtensionUIContext {
   const noop = () => {};
@@ -187,21 +213,12 @@ async function runSingleSubagent(
       });
 
       subPi.on("tool_call", async (event) => {
-        if (event.toolName === "spawn_subagent" || event.toolName === "run_subagents_parallel") {
-          return { block: true, reason: "Recursão de subagentes não é permitida." };
-        }
-        if (event.toolName.startsWith("pc_") && event.toolName !== "pc_screenshot" && event.toolName !== "pc_list_windows") {
-          if (!bridge.computerUseEnabled) {
-            return { block: true, reason: "Computer Use está pausado pelo usuário." };
-          }
-        }
-        if (event.toolName === "powershell" || event.toolName === "bash") {
-          const cmd = String((event.input as { command?: string }).command ?? "");
-          if (/\b(format|diskpart|bcdedit|shutdown)\b/i.test(cmd) || /rm\s+-rf\s+\/(\s|$)/i.test(cmd)) {
-            return { block: true, reason: "Comando destrutivo bloqueado pela política de segurança." };
-          }
-        }
-        return undefined;
+        const reason = subagentToolBlockReason(params.role, event.toolName, event.input as Record<string, unknown>, {
+          planMode: bridge.planMode,
+          permissionMode: bridge.permissionMode,
+          computerUseEnabled: bridge.computerUseEnabled,
+        });
+        return reason ? { block: true, reason } : undefined;
       });
     };
 

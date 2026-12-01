@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import type {
   LocalModelDefinition,
   McpServerSetting,
@@ -41,6 +42,33 @@ export function maskSecret(secret: string | undefined): string | undefined {
   return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
 }
 
+// DPAPI binds encrypted credentials to the current Windows account.
+async function transformSecrets(value: string, decrypt: boolean): Promise<string> {
+  if (process.platform !== "win32") throw new Error("O armazenamento de credenciais requer Windows DPAPI.");
+  const script = `$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Security
+$inputText = [Console]::In.ReadToEnd()
+if ($env:PI_STUDIO_DECRYPT -eq '1') {
+  $bytes = [System.Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($inputText), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+  [Console]::Out.Write([Convert]::ToBase64String($bytes))
+} else {
+  $bytes = [Convert]::FromBase64String($inputText)
+  $protected = [System.Security.Cryptography.ProtectedData]::Protect($bytes, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+  [Console]::Out.Write([Convert]::ToBase64String($protected))
+}`;
+  return new Promise((resolve, reject) => {
+    const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      windowsHide: true, env: { ...process.env, PI_STUDIO_DECRYPT: decrypt ? "1" : "0" },
+    });
+    let output = "", error = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => { error += chunk; });
+    child.on("error", reject);
+    child.on("close", (code) => code === 0 ? resolve(output.trim()) : reject(new Error(`Falha no DPAPI: ${error}`)));
+    child.stdin.end(value);
+  });
+}
+
 export class ConfigStore {
   readonly configPath: string;
   readonly mcpPath: string;
@@ -70,19 +98,30 @@ export class ConfigStore {
   async load(): Promise<StoredConfig> {
     await fs.mkdir(this.dataDir, { recursive: true });
     await fs.mkdir(this.agentDir, { recursive: true });
+    let raw: string;
     try {
-      const raw = await fs.readFile(this.configPath, "utf8");
-      const parsed = JSON.parse(raw) as Partial<StoredConfig>;
-      this.config = {
-        ...this.config,
-        ...parsed,
-        apiKeys: { ...(parsed.apiKeys ?? {}) },
-        customModels: Array.isArray(parsed.customModels) ? parsed.customModels : [],
-        mcpServers: Array.isArray(parsed.mcpServers) ? parsed.mcpServers : [],
-      };
-    } catch {
+      raw = await fs.readFile(this.configPath, "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
       await this.save();
+      await this.syncMcpJson();
+      return this.config;
     }
+    const parsed = JSON.parse(raw) as Partial<StoredConfig> & { protectedApiKeys?: string };
+    let keys = parsed.apiKeys ?? {};
+    if (parsed.protectedApiKeys) {
+      const plaintext = await transformSecrets(parsed.protectedApiKeys, true);
+      keys = JSON.parse(Buffer.from(plaintext, "base64").toString("utf8"));
+    }
+    this.config = {
+      ...this.config,
+      ...parsed,
+      apiKeys: { ...keys },
+      customModels: Array.isArray(parsed.customModels) ? parsed.customModels : [],
+      mcpServers: Array.isArray(parsed.mcpServers) ? parsed.mcpServers : [],
+    };
+    delete (this.config as StoredConfig & { protectedApiKeys?: string }).protectedApiKeys;
+    if (parsed.apiKeys && Object.keys(parsed.apiKeys).length) await this.save();
     await this.syncMcpJson();
     return this.config;
   }
@@ -106,7 +145,13 @@ export class ConfigStore {
 
   async save(): Promise<void> {
     await fs.mkdir(this.dataDir, { recursive: true });
-    await fs.writeFile(this.configPath, JSON.stringify(this.config, null, 2), "utf8");
+    const { apiKeys, ...settings } = this.config;
+    const protectedApiKeys = Object.keys(apiKeys).length
+      ? await transformSecrets(Buffer.from(JSON.stringify(apiKeys), "utf8").toString("base64"), false)
+      : undefined;
+    const tempPath = `${this.configPath}.tmp`;
+    await fs.writeFile(tempPath, JSON.stringify({ ...settings, protectedApiKeys }, null, 2), "utf8");
+    await fs.rename(tempPath, this.configPath);
   }
 
   async syncMcpJson(): Promise<void> {

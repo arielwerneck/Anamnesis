@@ -6,13 +6,15 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n SERVER,WEB -c cyan,magenta \"npm.cmd run dev:server\" \"npm.cmd run dev:web\"",
-    "dev:server": "tsx watch server/index.ts",
+    "dev:server": "set PI_STUDIO_DEV=1&& node --watch --import tsx server/index.ts",
     "dev:web": "vite",
     "build": "vite build && tsc -p tsconfig.server.json --noEmit",
     "build:desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/build-desktop.ps1",
     "start": "tsx server/index.ts",
     "test:cua": "tsx server/computer-use/smoke-test.ts",
-    "test:harness": "tsx server/smoke-test.ts"
+    "test:harness": "tsx server/smoke-test.ts",
+    "test:security": "tsx server/security-test.ts",
+    "test:subagent-security": "tsx server/subagent-security-test.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^1.7.0",
@@ -42,5 +44,8 @@
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.0"
   }
 }

@@ -34,7 +34,7 @@ const MUTATING_CUA_TOOLS = new Set([
   "pc_focus_window",
 ]);
 
-const DESTRUCTIVE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
+export const DESTRUCTIVE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\brm\s+-rf\s+(\/|~|\*|\.\.)(\s|$)/i, label: "rm -rf em diretório crítico" },
   { pattern: /Remove-Item\b[^\n]*-Recurse[^\n]*([A-Za-z]:\\(\s|$|"|')|\\(\s|$))/i, label: "Remove-Item recursivo na raiz" },
   { pattern: /\b(format|diskpart|bcdedit)\b/i, label: "utilitário destrutivo de disco/boot" },

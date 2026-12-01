@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import cors from "cors";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
 import type { ClientMessage, ServerEvent } from "../shared/protocol.js";
@@ -18,15 +18,59 @@ const DIST_WEB = path.join(PROJECT_ROOT, "dist", "web");
 const PORT = Number(process.env.PORT || 3847);
 
 async function main() {
+  // Built-in Pi extensions resolve their global configuration through this variable.
+  // Keep MCP and credentials in the same application-owned agent directory.
+  process.env.PI_CODING_AGENT_DIR = path.join(PROJECT_ROOT, "data", "agent");
   const harness = new HarnessService(PROJECT_ROOT);
   await harness.init();
 
   const app = express();
-  app.use(cors());
+  const sessionToken = randomBytes(32).toString("hex");
+  const allowedAuthorities = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+  // The Vite proxy is only trusted in the explicitly enabled development mode.
+  if (process.env.PI_STUDIO_DEV === "1") {
+    allowedAuthorities.add("127.0.0.1:5173");
+    allowedAuthorities.add("localhost:5173");
+  }
+  function validHost(host: string | undefined): boolean {
+    return !!host && allowedAuthorities.has(host.toLowerCase());
+  }
+  function validOrigin(origin: string | undefined): boolean {
+    if (!origin) return false;
+    try {
+      const url = new URL(origin);
+      return url.protocol === "http:" && url.origin === origin && allowedAuthorities.has(url.host.toLowerCase());
+    } catch { return false; }
+  }
+  function validCookie(cookie: string | undefined): boolean {
+    const match = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("pi_studio_session="));
+    const value = match?.slice("pi_studio_session=".length) ?? "";
+    return /^[a-f0-9]{64}$/.test(value) && timingSafeEqual(Buffer.from(value), Buffer.from(sessionToken));
+  }
+  app.use((req, res, next) => {
+    if (!validHost(req.headers.host) || (req.headers.origin && !validOrigin(req.headers.origin))) {
+      res.status(403).json({ error: "Origem não autorizada" }); return;
+    }
+    // A cross-site page must not be able to bootstrap a session via navigation.
+    if (req.path === "/api/session" && req.method === "POST") {
+      if (!validOrigin(req.headers.origin) || req.get("X-Pi-Studio") !== "1") {
+        res.status(403).json({ error: "Origem não autorizada" }); return;
+      }
+      res.setHeader("Set-Cookie", `pi_studio_session=${sessionToken}; HttpOnly; SameSite=Strict; Path=/`);
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ ok: true }); return;
+    }
+    // The native launcher uses this endpoint only to wait for startup.
+    if (req.path === "/api/health" && req.method === "GET") { next(); return; }
+    if (req.path.startsWith("/api/") && !validCookie(req.headers.cookie)) {
+      res.status(401).json({ error: "Sessão não autorizada" }); return;
+    }
+    next();
+  });
   app.use(express.json({ limit: "12mb" }));
 
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, workspaceDir: harness.bridge.workspaceDir });
+    res.json({ ok: true });
   });
 
   app.get("/api/state", async (_req, res, next) => {
@@ -202,7 +246,15 @@ async function main() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  const wss = new WebSocketServer({ noServer: true });
+  server.on("upgrade", (request, socket, head) => {
+    if (request.url !== "/ws" || !validHost(request.headers.host) ||
+        !validOrigin(request.headers.origin) || !validCookie(request.headers.cookie)) {
+      socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+      socket.destroy(); return;
+    }
+    wss.handleUpgrade(request, socket, head, (ws) => wss.emit("connection", ws, request));
+  });
 
   const sendToSocket = (ws: WebSocket, event: ServerEvent) => {
     if (ws.readyState === WebSocket.OPEN) {
