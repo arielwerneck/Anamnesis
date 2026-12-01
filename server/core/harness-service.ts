@@ -900,6 +900,7 @@ export class HarnessService {
   }
 
   async updateProvidersConfig(payload: {
+    appearance?: import("../../shared/appearance.js").Appearance;
     apiKeys?: Partial<Record<CloudProviderId | "custom", string>>;
     clearKeys?: Array<CloudProviderId | "custom">;
     ollamaBaseUrl?: string;
@@ -925,6 +926,7 @@ export class HarnessService {
     }
 
     await this.configStore.update({
+      appearance: payload.appearance ?? current.appearance,
       apiKeys: nextKeys,
       ollamaBaseUrl: payload.ollamaBaseUrl?.trim() || current.ollamaBaseUrl,
       lmstudioBaseUrl: payload.lmstudioBaseUrl?.trim() || current.lmstudioBaseUrl,
@@ -957,7 +959,7 @@ export class HarnessService {
     });
   }
 
-  async discoverLocalModels(provider: "ollama" | "lmstudio", baseUrlOverride?: string): Promise<LocalModelDefinition[]> {
+  async discoverLocalModels(provider: "ollama" | "lmstudio", baseUrlOverride?: string, persist = true): Promise<LocalModelDefinition[]> {
     const cfg = this.configStore.get();
     const rawBase = (baseUrlOverride || (provider === "ollama" ? cfg.ollamaBaseUrl : cfg.lmstudioBaseUrl)).replace(/\/+$/, "");
 
@@ -984,7 +986,7 @@ export class HarnessService {
         maxTokens: 8192,
       }));
       const others = cfg.customModels.filter((m) => m.provider !== "ollama");
-      await this.updateProvidersConfig({
+      if (persist) await this.updateProvidersConfig({
         ollamaBaseUrl: rawBase.endsWith("/v1") ? rawBase : `${rootUrl}/v1`,
         customModels: [...others, ...discovered],
       });
@@ -1005,7 +1007,7 @@ export class HarnessService {
       maxTokens: 8192,
     }));
     const others = cfg.customModels.filter((m) => m.provider !== "lmstudio");
-    await this.updateProvidersConfig({
+    if (persist) await this.updateProvidersConfig({
       lmstudioBaseUrl: v1Base,
       customModels: [...others, ...discovered],
     });

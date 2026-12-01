@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { validAppearance } from "../shared/appearance.js";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
 import type { ClientMessage, ServerEvent } from "../shared/protocol.js";
@@ -127,6 +128,9 @@ async function main() {
 
   app.post("/api/settings/providers", async (req, res, next) => {
     try {
+      if (req.body?.appearance !== undefined && !validAppearance(req.body.appearance)) {
+        res.status(400).json({ error: "Preferências de aparência inválidas" }); return;
+      }
       await harness.updateProvidersConfig(req.body ?? {});
       res.json({
         ok: true,
@@ -142,7 +146,7 @@ async function main() {
     try {
       const provider = req.body?.provider === "lmstudio" ? "lmstudio" : "ollama";
       const baseUrl = typeof req.body?.baseUrl === "string" ? req.body.baseUrl : undefined;
-      const models = await harness.discoverLocalModels(provider, baseUrl);
+      const models = await harness.discoverLocalModels(provider, baseUrl, req.body?.previewOnly !== true);
       res.json({
         ok: true,
         models,

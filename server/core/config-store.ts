@@ -12,7 +12,10 @@ import type {
 
 export type CloudProviderId = "anthropic" | "openai" | "google" | "openrouter";
 
+import { defaultAppearance, validAppearance, type Appearance } from "../../shared/appearance.js";
+
 export interface StoredConfig {
+  appearance: Appearance;
   workspaceDir: string;
   activeProvider?: string;
   activeModelId?: string;
@@ -83,6 +86,7 @@ export class ConfigStore {
     this.configPath = path.join(dataDir, "config.json");
     this.mcpPath = path.join(agentDir, "mcp.json");
     this.config = {
+      appearance: defaultAppearance,
       workspaceDir: defaultWorkspaceDir,
       thinkingLevel: "medium",
       permissionMode: "workspace_auto",
@@ -117,6 +121,7 @@ export class ConfigStore {
     this.config = {
       ...this.config,
       ...parsed,
+      appearance: validAppearance(parsed.appearance) ? parsed.appearance : defaultAppearance,
       apiKeys: { ...keys },
       customModels: Array.isArray(parsed.customModels) ? parsed.customModels : [],
       mcpServers: Array.isArray(parsed.mcpServers) ? parsed.mcpServers : [],
@@ -243,6 +248,7 @@ export class ConfigStore {
     );
 
     return {
+      appearance: this.config.appearance,
       providers,
       ollamaBaseUrl: this.config.ollamaBaseUrl,
       lmstudioBaseUrl: this.config.lmstudioBaseUrl,

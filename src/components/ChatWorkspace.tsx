@@ -50,29 +50,29 @@ function ToolCallCard({ tool }: { tool: ToolCallItem }) {
     tool.endedAt && tool.startedAt ? `${((tool.endedAt - tool.startedAt) / 1000).toFixed(2)}s` : null;
 
   return (
-    <div className="rounded-md border border-[#343434] bg-[#1b1b1b]">
+    <div className="rounded-md border border-divider bg-canvas">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-[#262626]"
+        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-elevated"
       >
         <div className="flex min-w-0 items-center gap-2">
           {expanded ? (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#a0a0a0]" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#a0a0a0]" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" />
           )}
           {tool.name.startsWith("pc_") ? (
             <Monitor className="h-3.5 w-3.5 shrink-0 text-sky-400" />
           ) : tool.name.includes("subagent") ? (
             <Bot className="h-3.5 w-3.5 shrink-0 text-violet-400" />
           ) : (
-            <Wrench className="h-3.5 w-3.5 shrink-0 text-[#ababab]" />
+            <Wrench className="h-3.5 w-3.5 shrink-0 text-muted" />
           )}
           <span className="truncate font-mono text-xs font-medium text-foreground">{tool.name}</span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {durationSec && <span className="tabular-nums font-mono text-[11px] text-[#a0a0a0]">{durationSec}</span>}
+          {durationSec && <span className="tabular-nums font-mono text-[11px] text-muted">{durationSec}</span>}
           {tool.status === "running" && (
             <span className="inline-flex items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -98,8 +98,8 @@ function ToolCallCard({ tool }: { tool: ToolCallItem }) {
         <div className="border-t border-divider p-2.5 text-xs">
           {Object.keys(tool.args).length > 0 && (
             <div className="mb-2">
-              <div className="mb-1 text-[11px] font-medium text-[#ababab]">Parâmetros</div>
-              <pre className="max-h-40 overflow-auto rounded border border-divider bg-[#141414] p-2 font-mono text-[11px] text-[#c9c9c9]">
+              <div className="mb-1 text-[11px] font-medium text-muted">Parâmetros</div>
+              <pre className="max-h-40 overflow-auto rounded border border-divider bg-canvas p-2 font-mono text-[11px] text-secondary">
                 {JSON.stringify(tool.args, null, 2)}
               </pre>
             </div>
@@ -107,12 +107,12 @@ function ToolCallCard({ tool }: { tool: ToolCallItem }) {
 
           {tool.outputText && (
             <div>
-              <div className="mb-1 text-[11px] font-medium text-[#ababab]">Resultado</div>
+              <div className="mb-1 text-[11px] font-medium text-muted">Resultado</div>
               <pre
                 className={`max-h-56 overflow-auto whitespace-pre-wrap rounded border p-2 font-mono text-[11px] ${
                   tool.isError
                     ? "border-rose-500/30 bg-rose-950/20 text-rose-200"
-                    : "border-divider bg-[#141414] text-[#dedede]"
+                    : "border-divider bg-canvas text-foreground"
                 }`}
               >
                 {tool.outputText}
@@ -129,7 +129,7 @@ function ToolCallCard({ tool }: { tool: ToolCallItem }) {
                     key={i}
                     type="button"
                     onClick={() => setZoomImg(src)}
-                    className="overflow-hidden rounded border border-[#414141] hover:border-sky-400"
+                    className="overflow-hidden rounded border border-strong hover:border-sky-400"
                     title="Ampliar imagem"
                   >
                     <img src={src} alt={`Captura ${i + 1}`} className="max-h-40 w-auto object-contain" />
@@ -146,7 +146,7 @@ function ToolCallCard({ tool }: { tool: ToolCallItem }) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
           onClick={() => setZoomImg(null)}
         >
-          <img src={zoomImg} alt="Captura ampliada" className="max-h-full max-w-full rounded border border-[#494949]" />
+          <img src={zoomImg} alt="Captura ampliada" className="max-h-full max-w-full rounded border border-strong" />
         </div>
       )}
     </div>
@@ -158,13 +158,13 @@ function AssistantMessageBlock({ item }: { item: ChatAssistantItem }) {
 
   return (
     <div className="flex gap-3">
-      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#303030] text-[#dedede]">
+      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-hover text-foreground">
         <Cpu className="h-3.5 w-3.5" />
       </div>
       <div className="min-w-0 flex-1 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs text-[#ababab]">
+        <div className="flex items-center gap-2 text-xs text-muted">
           <span className="font-semibold text-foreground">Pi Agent</span>
-          {item.modelLabel && <span className="font-mono text-[11px] text-[#a0a0a0]">{item.modelLabel}</span>}
+          {item.modelLabel && <span className="font-mono text-[11px] text-muted">{item.modelLabel}</span>}
           {item.isStreaming && (
             <span className="inline-flex items-center gap-1 text-[11px] text-sky-300">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -174,18 +174,18 @@ function AssistantMessageBlock({ item }: { item: ChatAssistantItem }) {
         </div>
 
         {item.thinking && (
-          <div className="rounded-md border border-divider bg-[#1b1b1b]">
+          <div className="rounded-md border border-divider bg-canvas">
             <button
               type="button"
               onClick={() => setShowThinking((v) => !v)}
-              className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#b6b6b6] hover:bg-[#292929]"
+              className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-secondary hover:bg-elevated"
             >
               <Brain className="h-3.5 w-3.5 text-sky-400" />
               <span>Raciocínio do modelo</span>
               {showThinking ? <ChevronDown className="ml-auto h-3.5 w-3.5" /> : <ChevronRight className="ml-auto h-3.5 w-3.5" />}
             </button>
             {showThinking && (
-              <div className="border-t border-divider px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[#b6b6b6]">
+              <div className="border-t border-divider px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-secondary">
                 {item.thinking}
               </div>
             )}
@@ -226,14 +226,14 @@ function PendingDialogCard({
   const [textVal, setTextVal] = useState(dialog.prefill ?? "");
 
   return (
-    <div className="mx-4 mb-3 rounded-lg border border-amber-500/45 bg-[#242424] p-3.5 shadow-lg">
+    <div className="mx-4 mb-3 rounded-lg border border-amber-500/45 bg-panel p-3.5 shadow-lg">
       <div className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold text-[#f2f2f2]">{dialog.title}</h4>
+            <h4 className="text-sm font-semibold text-foreground">{dialog.title}</h4>
             {dialog.toolName && (
-              <span className="rounded border border-[#424242] bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
+              <span className="rounded border border-strong bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
                 {dialog.toolName}
               </span>
             )}
@@ -253,13 +253,13 @@ function PendingDialogCard({
           </div>
 
           {dialog.message && (
-            <div className="mt-2 max-h-44 overflow-auto whitespace-pre-wrap rounded border border-[#383838] bg-canvas p-2.5 text-xs text-[#e4e4e4]">
+            <div className="mt-2 max-h-44 overflow-auto whitespace-pre-wrap rounded border border-divider bg-canvas p-2.5 text-xs text-foreground">
               {dialog.message}
             </div>
           )}
 
           {dialog.toolArgs && !dialog.message && (
-            <pre className="mt-2 max-h-36 overflow-auto rounded border border-[#383838] bg-canvas p-2 font-mono text-[11px] text-[#c9c9c9]">
+            <pre className="mt-2 max-h-36 overflow-auto rounded border border-divider bg-canvas p-2 font-mono text-[11px] text-secondary">
               {JSON.stringify(dialog.toolArgs, null, 2)}
             </pre>
           )}
@@ -276,7 +276,7 @@ function PendingDialogCard({
               <button
                 type="button"
                 onClick={() => onRespond(dialog.id, { confirmed: false, cancelled: true })}
-                className="rounded-md border border-[#494949] bg-[#303030] px-3 py-1.5 text-xs font-medium text-[#dedede] hover:bg-[#243044]"
+                className="rounded-md border border-strong bg-surface-hover px-3 py-1.5 text-xs font-medium text-foreground hover:bg-[#243044]"
               >
                 Recusar
               </button>
@@ -312,7 +312,7 @@ function PendingDialogCard({
                 value={textVal}
                 onChange={(e) => setTextVal(e.target.value)}
                 placeholder={dialog.placeholder || "Digite sua resposta..."}
-                className="w-full rounded-md border border-[#414141] bg-canvas p-2 text-xs text-foreground focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-md border border-strong bg-canvas p-2 text-xs text-foreground focus:border-sky-500 focus:outline-none"
               />
               <div className="flex gap-2">
                 <button
@@ -325,7 +325,7 @@ function PendingDialogCard({
                 <button
                   type="button"
                   onClick={() => onRespond(dialog.id, { cancelled: true })}
-                  className="rounded-md border border-[#494949] bg-[#303030] px-3 py-1.5 text-xs text-[#dedede]"
+                  className="rounded-md border border-strong bg-surface-hover px-3 py-1.5 text-xs text-foreground"
                 >
                   Cancelar
                 </button>
@@ -381,6 +381,7 @@ export function ChatWorkspace({
 
   const submit = () => {
     if (!input.trim() && attachments.length === 0) return;
+    if (!state.activeModel && !state.isStreaming) { onOpenSettings(); return; }
     const imgs = attachments.map(({ data, mimeType }) => ({ data, mimeType }));
     if (!onSendPrompt(input, imgs.length ? imgs : undefined, state.isStreaming ? streamingBehavior : undefined)) return;
     setInput("");
@@ -391,12 +392,12 @@ export function ChatWorkspace({
     if (item.role === "user") {
       return (
         <div key={item.id} className="flex gap-3">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#414141] bg-[#2c2c2c] text-[#dedede]">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-strong bg-elevated text-foreground">
             <User className="h-3.5 w-3.5" />
           </div>
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="text-xs font-semibold text-[#d1d1d1]">Você</div>
-            <div className="whitespace-pre-wrap text-sm leading-relaxed text-[#f2f2f2]">{item.text}</div>
+            <div className="text-xs font-semibold text-secondary">Você</div>
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</div>
             {item.images && item.images.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {item.images.map((img, i) => (
@@ -404,7 +405,7 @@ export function ChatWorkspace({
                     key={i}
                     src={`data:${img.mimeType};base64,${img.data}`}
                     alt="Anexo"
-                    className="max-h-36 rounded border border-[#414141]"
+                    className="max-h-36 rounded border border-strong"
                   />
                 ))}
               </div>
@@ -426,7 +427,7 @@ export function ChatWorkspace({
             ? "border-rose-500/35 bg-rose-950/25 text-rose-200"
             : item.level === "warning"
               ? "border-amber-500/35 bg-amber-950/20 text-amber-200"
-              : "border-[#3a3a3a] bg-[#232323] text-[#d1d1d1]"
+              : "border-divider bg-panel text-secondary"
         }`}
       >
         <div className="font-semibold">{item.title}</div>
@@ -442,10 +443,10 @@ export function ChatWorkspace({
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-divider px-6">
         <div className="flex min-w-0 items-center gap-2.5 text-xs">
           <span className="font-medium text-foreground">Conversa</span>
-          <span className="text-[#717171]">/</span>
-          <span className="truncate text-[#ababab]">{state.sessionName}</span>
+          <span className="text-muted">/</span>
+          <span className="truncate text-muted">{state.sessionName}</span>
         </div>
-        <span className="ml-4 hidden shrink-0 text-[11px] text-[#929292] sm:block">{state.planMode ? "Planejamento" : "Área de trabalho"}</span>
+        <span className="ml-4 hidden shrink-0 text-[11px] text-muted sm:block">{state.planMode ? "Planejamento" : "Área de trabalho"}</span>
       </div>
       <div ref={feedRef} className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div className={`mx-auto flex max-w-3xl flex-col gap-6 ${state.chatItems.length === 0 ? "min-h-full justify-[safe_center]" : ""}`}>
@@ -471,15 +472,15 @@ export function ChatWorkspace({
 
           {state.chatItems.length === 0 ? (
             <div className="chat-welcome mx-auto w-full max-w-xl py-6">
-              <div className="chat-welcome-icon mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-[#414141] bg-[#292929] text-[#c9c9c9]">
+              <div className="chat-welcome-icon mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-strong bg-elevated text-secondary">
                 <Terminal className="h-5 w-5" />
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-[#f2f2f2] sm:text-[28px]">O que vamos fazer?</h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#ababab]">Converse sobre seu projeto, planeje uma mudança ou peça ajuda para executar uma tarefa.</p>
-              <div className="chat-welcome-workspace mt-5 flex items-center gap-2 text-xs text-[#a0a0a0]">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">O que vamos fazer?</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">Converse sobre seu projeto, planeje uma mudança ou peça ajuda para executar uma tarefa.</p>
+              <div className="chat-welcome-workspace mt-5 flex items-center gap-2 text-xs text-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                 <span>Área de trabalho</span>
-                <span className="max-w-[65%] truncate font-mono text-[#dedede]" title={state.workspaceDir}>{state.workspaceDir.split(/[\\/]/).filter(Boolean).pop() || state.workspaceDir}</span>
+                <span className="max-w-[65%] truncate font-mono text-foreground" title={state.workspaceDir}>{state.workspaceDir.split(/[\\/]/).filter(Boolean).pop() || state.workspaceDir}</span>
               </div>
               <div className="chat-welcome-actions mt-5 border-t border-divider">
                 {[
@@ -489,9 +490,9 @@ export function ChatWorkspace({
                   { title: "Pesquisar na web", description: "Reúna referências e salve o resumo como skill", prompt: "Pesquise na web boas práticas sobre o tema solicitado e salve um resumo reutilizável na memória do projeto." },
                   { title: "Inspecionar a tela", description: "Veja a área de trabalho e os controles disponíveis", prompt: "Capture a tela atual com pc_screenshot, liste os elementos visíveis e descreva o que está aberto." },
                 ].map((ex) => (
-                  <button key={ex.title} type="button" onClick={() => setInput(ex.prompt)} className="group flex w-full items-center justify-between gap-4 border-b border-divider py-2.5 text-left transition-colors hover:bg-[#222222]">
-                    <span className="min-w-0"><span className="block text-xs font-medium text-[#dedede]">{ex.title}</span><span className="mt-1 block text-[11px] text-[#a0a0a0]">{ex.description}</span></span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#717171] transition-transform group-hover:translate-x-0.5 group-hover:text-[#dedede]" />
+                  <button key={ex.title} type="button" onClick={() => setInput(ex.prompt)} className="group flex w-full items-center justify-between gap-4 border-b border-divider py-2.5 text-left transition-colors hover:bg-panel">
+                    <span className="min-w-0"><span className="block text-xs font-medium text-foreground">{ex.title}</span><span className="mt-1 block text-[11px] text-muted">{ex.description}</span></span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                   </button>
                 ))}
               </div>
@@ -511,18 +512,18 @@ export function ChatWorkspace({
               {attachments.map((att, idx) => (
                 <div
                   key={idx}
-                  className="relative flex items-center gap-1.5 rounded border border-[#414141] bg-[#272727] p-1 pr-2"
+                  className="relative flex items-center gap-1.5 rounded border border-strong bg-elevated p-1 pr-2"
                 >
                   <img
                     src={`data:${att.mimeType};base64,${att.data}`}
                     alt={att.name}
                     className="h-8 w-8 rounded object-cover"
                   />
-                  <span className="max-w-[120px] truncate text-[11px] text-[#d1d1d1]">{att.name}</span>
+                  <span className="max-w-[120px] truncate text-[11px] text-secondary">{att.name}</span>
                   <button
                     type="button"
                     onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                    className="rounded p-0.5 text-[#ababab] hover:text-rose-300"
+                    className="rounded p-0.5 text-muted hover:text-rose-300"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -531,7 +532,7 @@ export function ChatWorkspace({
             </div>
           )}
 
-          <div className="rounded-xl border border-[#414141] bg-[#242424] shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus-within:border-[#7296b9]">
+          <div className="rounded-xl border border-strong bg-panel shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus-within:border-[#7296b9]">
             <textarea
               rows={3}
               aria-label="Mensagem para o agente"
@@ -548,7 +549,7 @@ export function ChatWorkspace({
                   ? "Plan Mode ativo: descreva o que deseja analisar e planejar..."
                   : "Descreva a tarefa para o agente (Shift+Enter para quebra de linha)..."
               }
-              className="w-full resize-none bg-transparent px-3.5 pt-3 text-sm text-foreground placeholder-[#969696] focus:outline-none"
+              className="w-full resize-none bg-transparent px-3.5 pt-3 text-sm text-foreground placeholder-muted focus:outline-none"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2 pt-1">
@@ -564,7 +565,7 @@ export function ChatWorkspace({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[#b6b6b6] hover:bg-[#292929] hover:text-foreground"
+                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-secondary hover:bg-elevated hover:text-foreground"
                   title="Anexar imagem"
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
@@ -573,7 +574,7 @@ export function ChatWorkspace({
                 <button
                   type="button"
                   onClick={onCaptureScreen}
-                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[#b6b6b6] hover:bg-[#292929] hover:text-foreground"
+                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-secondary hover:bg-elevated hover:text-foreground"
                 >
                   <Monitor className="h-3.5 w-3.5 text-sky-400" />
                   Capturar Tela
@@ -584,7 +585,7 @@ export function ChatWorkspace({
                   className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs ${
                     state.planMode
                       ? "bg-amber-500/15 text-amber-200"
-                      : "text-[#b6b6b6] hover:bg-[#292929] hover:text-foreground"
+                      : "text-secondary hover:bg-elevated hover:text-foreground"
                   }`}
                 >
                   {state.planMode ? "Sair do Plan Mode" : "Usar Plan Mode"}
@@ -597,7 +598,7 @@ export function ChatWorkspace({
                     <select
                       value={streamingBehavior}
                       onChange={(e) => setStreamingBehavior(e.target.value as "steer" | "followUp")}
-                      className="h-7 rounded border border-[#3c3c3c] bg-[#262626] px-2 text-[11px] text-[#d1d1d1] focus:outline-none"
+                      className="h-7 rounded border border-divider bg-elevated px-2 text-[11px] text-secondary focus:outline-none"
                     >
                       <option value="followUp">Enfileirar (Follow-up)</option>
                       <option value="steer">Direcionar turno (Steer)</option>
@@ -620,7 +621,7 @@ export function ChatWorkspace({
                   className="inline-flex h-8 items-center gap-1.5 rounded-md bg-sky-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {state.isStreaming ? "Enfileirar" : "Enviar"}
+                  {state.isStreaming ? (streamingBehavior === "steer" ? "Direcionar" : "Enfileirar") : "Enviar"}
                 </button>
               </div>
             </div>

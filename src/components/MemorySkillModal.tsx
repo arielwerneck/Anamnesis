@@ -55,25 +55,25 @@ export function MemorySkillModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#424242] bg-panel shadow-2xl">
+      <div className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-strong bg-panel shadow-2xl">
         <div className="flex items-center justify-between border-b border-divider px-4 py-3">
-          <h2 className="text-sm font-semibold text-[#f2f2f2]">Memória Persistente & Biblioteca de Skills</h2>
+          <h2 className="text-sm font-semibold text-foreground">Memória Persistente & Biblioteca de Skills</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="rounded p-1 text-[#ababab] hover:bg-surface-hover hover:text-[#f2f2f2]"
+            className="rounded p-1 text-muted hover:bg-surface-hover hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex border-b border-divider bg-[#1b1b1b] px-4">
+        <div className="flex border-b border-divider bg-canvas px-4">
           <button
             type="button"
             onClick={() => setTab("memory")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium ${
-              tab === "memory" ? "border-sky-400 text-[#f2f2f2]" : "border-transparent text-[#ababab]"
+              tab === "memory" ? "border-sky-400 text-foreground" : "border-transparent text-muted"
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -83,7 +83,7 @@ export function MemorySkillModal({
             type="button"
             onClick={() => setTab("skills")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium ${
-              tab === "skills" ? "border-sky-400 text-[#f2f2f2]" : "border-transparent text-[#ababab]"
+              tab === "skills" ? "border-sky-400 text-foreground" : "border-transparent text-muted"
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -101,7 +101,7 @@ export function MemorySkillModal({
                   className={`rounded-md border px-3 py-1 text-xs font-medium ${
                     memScope === "project"
                       ? "border-sky-500/45 bg-sky-500/15 text-sky-200"
-                      : "border-[#3a3a3a] bg-[#272727] text-[#b6b6b6]"
+                      : "border-divider bg-elevated text-secondary"
                   }`}
                 >
                   Memória do Projeto
@@ -112,13 +112,13 @@ export function MemorySkillModal({
                   className={`rounded-md border px-3 py-1 text-xs font-medium ${
                     memScope === "global"
                       ? "border-sky-500/45 bg-sky-500/15 text-sky-200"
-                      : "border-[#3a3a3a] bg-[#272727] text-[#b6b6b6]"
+                      : "border-divider bg-elevated text-secondary"
                   }`}
                 >
                   Memória Global
                 </button>
               </div>
-              <div className="font-mono text-[11px] text-[#a0a0a0]">
+              <div className="font-mono text-[11px] text-muted">
                 {memScope === "project" ? memory?.projectPath : memory?.globalPath}
               </div>
               <textarea
@@ -128,13 +128,13 @@ export function MemorySkillModal({
                   memScope === "project" ? setProjectMem(e.target.value) : setGlobalMem(e.target.value)
                 }
                 placeholder="- Preferência: usar TypeScript estrito e responder em Português."
-                className="w-full rounded-md border border-[#3c3c3c] bg-canvas p-3 font-mono text-xs text-foreground focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-md border border-divider bg-canvas p-3 font-mono text-xs text-foreground focus:border-sky-500 focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-md border border-[#414141] bg-[#272727] px-3 py-1.5 text-xs text-[#d1d1d1]"
+                  className="rounded-md border border-strong bg-elevated px-3 py-1.5 text-xs text-secondary"
                 >
                   Cancelar
                 </button>
@@ -152,7 +152,7 @@ export function MemorySkillModal({
             <div className="space-y-4">
               {skills.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-[#d1d1d1]">Skills Cadastradas</div>
+                  <div className="text-xs font-semibold text-secondary">Skills Cadastradas</div>
                   {skills.map((s) => (
                     <button
                       key={s.name}
@@ -162,37 +162,37 @@ export function MemorySkillModal({
                         setSkillDesc(s.description);
                         setSkillBody(s.content);
                       }}
-                      className="w-full rounded border border-divider bg-[#262626] p-2.5 text-left hover:border-sky-500/40"
+                      className="w-full rounded border border-divider bg-elevated p-2.5 text-left hover:border-sky-500/40"
                     >
                       <div className="font-mono text-xs font-semibold text-sky-300">{s.name}</div>
-                      <div className="mt-0.5 text-[11px] text-[#ababab]">{s.description}</div>
+                      <div className="mt-0.5 text-[11px] text-muted">{s.description}</div>
                     </button>
                   ))}
                 </div>
               )}
 
-              <form onSubmit={(e) => void handleSaveSkill(e)} className="space-y-2.5 rounded-md border border-divider bg-[#262626] p-3">
+              <form onSubmit={(e) => void handleSaveSkill(e)} className="space-y-2.5 rounded-md border border-divider bg-elevated p-3">
                 <div className="text-xs font-semibold text-foreground">Criar ou Editar Skill (SKILL.md)</div>
                 <input
                   type="text"
                   value={skillName}
                   onChange={(e) => setSkillName(e.target.value)}
                   placeholder="Nome em kebab-case (ex.: audit-react)"
-                  className="w-full rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
+                  className="w-full rounded border border-divider bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                 />
                 <input
                   type="text"
                   value={skillDesc}
                   onChange={(e) => setSkillDesc(e.target.value)}
                   placeholder="Descrição curta de quando usar a skill"
-                  className="w-full rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 text-xs text-foreground"
+                  className="w-full rounded border border-divider bg-canvas px-2.5 py-1.5 text-xs text-foreground"
                 />
                 <textarea
                   rows={6}
                   value={skillBody}
                   onChange={(e) => setSkillBody(e.target.value)}
                   placeholder="Instruções em Markdown..."
-                  className="w-full rounded border border-[#3c3c3c] bg-canvas p-2.5 font-mono text-xs text-foreground"
+                  className="w-full rounded border border-divider bg-canvas p-2.5 font-mono text-xs text-foreground"
                 />
                 <button
                   type="submit"

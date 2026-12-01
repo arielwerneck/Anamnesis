@@ -8,6 +8,9 @@ import { SettingsModal } from "./components/SettingsModal";
 import { TopBar } from "./components/TopBar";
 import { useHarness } from "./hooks/useHarness";
 
+import { useAppearance } from "./hooks/useAppearance";
+import type { Appearance } from "@shared/appearance";
+
 export function App() {
   const {
     connected,
@@ -46,12 +49,15 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [memoryModalTab, setMemoryModalTab] = useState<"memory" | "skills" | null>(null);
 
+  const [preview, setPreview] = useState<Appearance | null>(null);
+  const fontError = useAppearance(preview ?? state?.providerSettings.appearance);
+
   if (!state) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-canvas text-[#dedede]">
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-canvas text-foreground">
         <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
         <div className="text-sm font-medium">Conectando ao Anamnesis Harness...</div>
-        <div className="text-xs text-[#a0a0a0]">
+        <div className="text-xs text-muted">
           Aguardando conexão com o servidor local em {window.location.host}.
         </div>
       </div>
@@ -117,7 +123,9 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           settings={state.providerSettings}
-          onClose={() => setSettingsOpen(false)}
+          onPreview={setPreview}
+          fontError={fontError}
+          onClose={() => { setPreview(null); setSettingsOpen(false); }}
           onSave={saveProviders}
           onDiscoverLocal={discoverLocalModels}
         />
@@ -141,10 +149,10 @@ export function App() {
               key={t.id}
               className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs shadow-lg ${
                 t.level === "error"
-                  ? "border-rose-500/45 bg-[#1B1218] text-rose-200"
+                  ? "border-rose-500/45 bg-panel text-rose-200"
                   : t.level === "warning"
-                    ? "border-amber-500/45 bg-[#1B1810] text-amber-200"
-                    : "border-[#424242] bg-[#262626] text-foreground"
+                    ? "border-amber-500/45 bg-panel text-amber-200"
+                    : "border-strong bg-elevated text-foreground"
               }`}
             >
               <span>{t.message}</span>

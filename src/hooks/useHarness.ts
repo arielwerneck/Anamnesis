@@ -363,7 +363,7 @@ export function useHarness() {
       const res = await fetch("/api/settings/discover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, baseUrl }),
+        body: JSON.stringify({ provider, baseUrl, previewOnly: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Falha ao consultar ${provider}`);

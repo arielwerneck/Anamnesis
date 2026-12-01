@@ -41,7 +41,7 @@ export function RightInspector({
         <button
           type="button"
           onClick={() => onCollapseChange(false)}
-          className="rounded p-1.5 text-[#b6b6b6] hover:bg-surface-hover hover:text-foreground"
+          className="rounded p-1.5 text-secondary hover:bg-surface-hover hover:text-foreground"
           title="Expandir inspetor"
         >
           <PanelRightOpen className="h-4 w-4" />
@@ -52,7 +52,7 @@ export function RightInspector({
             onChangeTab("computer");
             onCollapseChange(false);
           }}
-          className={`rounded p-1.5 ${activeTab === "computer" ? "bg-sky-500/15 text-sky-300" : "text-[#ababab] hover:bg-surface-hover"}`}
+          className={`rounded p-1.5 ${activeTab === "computer" ? "bg-sky-500/15 text-sky-300" : "text-muted hover:bg-surface-hover"}`}
           title="Controle do PC"
         >
           <Monitor className="h-4 w-4" />
@@ -63,7 +63,7 @@ export function RightInspector({
             onChangeTab("subagents");
             onCollapseChange(false);
           }}
-          className={`rounded p-1.5 ${activeTab === "subagents" ? "bg-sky-500/15 text-sky-300" : "text-[#ababab] hover:bg-surface-hover"}`}
+          className={`rounded p-1.5 ${activeTab === "subagents" ? "bg-sky-500/15 text-sky-300" : "text-muted hover:bg-surface-hover"}`}
           title="Multi-Agentes"
         >
           <Bot className="h-4 w-4" />
@@ -74,7 +74,7 @@ export function RightInspector({
             onChangeTab("files");
             onCollapseChange(false);
           }}
-          className={`rounded p-1.5 ${activeTab === "files" ? "bg-sky-500/15 text-sky-300" : "text-[#ababab] hover:bg-surface-hover"}`}
+          className={`rounded p-1.5 ${activeTab === "files" ? "bg-sky-500/15 text-sky-300" : "text-muted hover:bg-surface-hover"}`}
           title="Arquivos & Diffs"
         >
           <FileDiff className="h-4 w-4" />
@@ -94,7 +94,7 @@ export function RightInspector({
             className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
               activeTab === "computer"
                 ? "bg-sky-500/15 text-sky-300"
-                : "text-[#ababab] hover:bg-[#292929] hover:text-[#e4e4e4]"
+                : "text-muted hover:bg-elevated hover:text-foreground"
             }`}
           >
             <Monitor className="h-3.5 w-3.5" />
@@ -108,7 +108,7 @@ export function RightInspector({
             className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
               activeTab === "subagents"
                 ? "bg-sky-500/15 text-sky-300"
-                : "text-[#ababab] hover:bg-[#292929] hover:text-[#e4e4e4]"
+                : "text-muted hover:bg-elevated hover:text-foreground"
             }`}
           >
             <Bot className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export function RightInspector({
                 className={`tabular-nums rounded px-1.5 py-0.5 text-[10px] ${
                   runningSubagents > 0
                     ? "bg-sky-500/25 text-sky-200"
-                    : "bg-[#303030] text-[#b6b6b6]"
+                    : "bg-surface-hover text-secondary"
                 }`}
               >
                 {state.subagents.length}
@@ -132,13 +132,13 @@ export function RightInspector({
             className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
               activeTab === "files"
                 ? "bg-sky-500/15 text-sky-300"
-                : "text-[#ababab] hover:bg-[#292929] hover:text-[#e4e4e4]"
+                : "text-muted hover:bg-elevated hover:text-foreground"
             }`}
           >
             <FileDiff className="h-3.5 w-3.5" />
             Arquivos
             {state.modifiedFiles.length > 0 && (
-              <span className="tabular-nums rounded bg-[#303030] px-1.5 py-0.5 text-[10px] text-[#b6b6b6]">
+              <span className="tabular-nums rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-secondary">
                 {state.modifiedFiles.length}
               </span>
             )}
@@ -148,7 +148,7 @@ export function RightInspector({
         <button
           type="button"
           onClick={() => onCollapseChange(true)}
-          className="ml-1 rounded p-1.5 text-[#ababab] hover:bg-[#292929] hover:text-foreground"
+          className="ml-1 rounded p-1.5 text-muted hover:bg-elevated hover:text-foreground"
           title="Recolher inspetor"
         >
           <PanelRightClose className="h-4 w-4" />

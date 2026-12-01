@@ -137,6 +137,7 @@ export interface ProviderStatusInfo {
 }
 
 export interface ProviderSettings {
+  appearance: import("./appearance.js").Appearance;
   providers: ProviderStatusInfo[];
   ollamaBaseUrl: string;
   lmstudioBaseUrl: string;

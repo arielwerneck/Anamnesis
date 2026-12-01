@@ -111,7 +111,7 @@ export function TopBar({
           <div className="flex h-7 w-7 items-center justify-center rounded-md border border-sky-500/40 bg-sky-500/15 text-sky-300">
             <TerminalSquare className="h-4 w-4" />
           </div>
-          <span className="text-sm font-semibold tracking-tight text-[#f2f2f2]">Anamnesis</span>
+          <span className="text-sm font-semibold tracking-tight text-foreground">Anamnesis</span>
           <span
             className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
               connected
@@ -125,7 +125,7 @@ export function TopBar({
           </span>
         </div>
 
-        <div className="h-5 w-px bg-[#333333]" />
+        <div className="h-5 w-px bg-surface-hover" />
 
         <div className="relative">
           <button
@@ -135,7 +135,7 @@ export function TopBar({
               setWsError(null);
               setEditingWs((v) => !v);
             }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#3a3a3a] bg-[#272727] px-2.5 text-xs font-medium text-[#dedede] transition-colors hover:border-[#505050] hover:bg-surface-hover"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-divider bg-elevated px-2.5 text-xs font-medium text-foreground transition-colors hover:border-strong hover:bg-surface-hover"
             title={state.workspaceDir}
           >
             <FolderOpen className="h-3.5 w-3.5 text-sky-400" />
@@ -145,9 +145,9 @@ export function TopBar({
           {editingWs && (
             <form
               onSubmit={handleSaveWorkspace}
-              className="fixed left-3 top-12 z-50 w-[440px] max-w-[calc(100vw-24px)] rounded-lg border border-[#494949] bg-[#232323] p-3 shadow-xl"
+              className="fixed left-3 top-12 z-50 w-[440px] max-w-[calc(100vw-24px)] rounded-lg border border-strong bg-panel p-3 shadow-xl"
             >
-              <label htmlFor="workspace-path" className="mb-1.5 block text-xs font-medium text-[#d1d1d1]">
+              <label htmlFor="workspace-path" className="mb-1.5 block text-xs font-medium text-secondary">
                 Pasta de trabalho
               </label>
               <input
@@ -155,7 +155,7 @@ export function TopBar({
                 id="workspace-path"
                 value={wsInput}
                 onChange={(e) => setWsInput(e.target.value)}
-                className="w-full rounded-md border border-[#414141] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-md border border-strong bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-sky-500 focus:outline-none"
                 placeholder="C:\caminho\para\seu\projeto"
                 autoFocus
               />
@@ -165,7 +165,7 @@ export function TopBar({
                   type="button"
                   disabled={browsingWs || savingWs}
                   onClick={() => void handleBrowseWorkspace()}
-                  className="inline-flex items-center gap-1.5 rounded border border-[#414141] bg-[#2b2b2b] px-2.5 py-1 text-xs font-medium text-[#dedede] hover:bg-[#383838] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded border border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-hover disabled:opacity-50"
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-sky-400" />
                   {browsingWs ? "Abrindo..." : "Procurar Pasta..."}
@@ -174,7 +174,7 @@ export function TopBar({
                   <button
                     type="button"
                     onClick={() => setEditingWs(false)}
-                    className="rounded px-2.5 py-1 text-xs text-[#b6b6b6] hover:bg-surface-hover"
+                    className="rounded px-2.5 py-1 text-xs text-secondary hover:bg-surface-hover"
                   >
                     Cancelar
                   </button>
@@ -203,7 +203,7 @@ export function TopBar({
                 onSelectModel(val.slice(0, idx), val.slice(idx + 2));
               }
             }}
-            className="h-7 max-w-[175px] rounded-md border border-[#3a3a3a] bg-[#272727] px-2.5 text-xs font-medium text-foreground focus:border-sky-500 focus:outline-none"
+            className="h-7 max-w-[175px] rounded-md border border-divider bg-elevated px-2.5 text-xs font-medium text-foreground focus:border-sky-500 focus:outline-none"
           >
             {state.availableModels.length === 0 ? (
               <option value="">Nenhum modelo configurado</option>
@@ -226,7 +226,7 @@ export function TopBar({
             title={state.executorModel ? `Executor: ${state.executorModel}. Os arquivos do plano são enviados a esse provedor.` : "Escolha o executor. Os arquivos do plano são enviados ao provedor selecionado."}
             value={state.executorModel ?? ""}
             onChange={(e) => onSelectExecutor(e.target.value || null)}
-            className="h-7 max-w-[170px] rounded-md border border-[#3a3a3a] bg-[#272727] px-2.5 text-xs font-medium text-foreground focus:border-sky-500 focus:outline-none disabled:opacity-50"
+            className="h-7 max-w-[170px] rounded-md border border-divider bg-elevated px-2.5 text-xs font-medium text-foreground focus:border-sky-500 focus:outline-none disabled:opacity-50"
           >
             <option value="">Executor: desativado</option>
             {state.executorModel && !state.availableModels.some(m => `${m.provider}/${m.id}` === state.executorModel) && <option value={state.executorModel}>Executor indisponível: {state.executorModel}</option>}
@@ -238,20 +238,20 @@ export function TopBar({
           </select>
 
           <div
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#3a3a3a] bg-[#272727] px-2"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-divider bg-elevated px-2"
             title="Nível de raciocínio (Thinking)"
           >
-            <Brain className="h-3.5 w-3.5 text-[#ababab]" />
+            <Brain className="h-3.5 w-3.5 text-muted" />
             <select
               aria-label="Nível de raciocínio"
               value={state.thinkingLevel}
               onChange={(e) => onChangeThinking(e.target.value as ThinkingLevel)}
-              className="bg-transparent text-xs font-medium text-[#dedede] focus:outline-none"
+              className="bg-transparent text-xs font-medium text-foreground focus:outline-none"
             >
-              <option value="off" className="bg-[#232323]">Thinking: Off</option>
-              <option value="low" className="bg-[#232323]">Thinking: Baixo</option>
-              <option value="medium" className="bg-[#232323]">Thinking: Médio</option>
-              <option value="high" className="bg-[#232323]">Thinking: Alto</option>
+              <option value="off" className="bg-panel">Thinking: Off</option>
+              <option value="low" className="bg-panel">Thinking: Baixo</option>
+              <option value="medium" className="bg-panel">Thinking: Médio</option>
+              <option value="high" className="bg-panel">Thinking: Alto</option>
             </select>
           </div>
         </div>
@@ -265,7 +265,7 @@ export function TopBar({
           className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
             state.planMode
               ? "border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/20"
-              : "border-[#3a3a3a] bg-[#272727] text-[#c3c3c3] hover:border-[#505050] hover:bg-surface-hover"
+              : "border-divider bg-elevated text-secondary hover:border-strong hover:bg-surface-hover"
           }`}
           title="Alternar Modo Planejamento (somente leitura)"
         >
@@ -273,7 +273,7 @@ export function TopBar({
           {state.planMode ? "Plan Mode: Ativo" : "Plan Mode"}
         </button>
 
-        <div className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#3a3a3a] bg-[#272727] px-2">
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-md border border-divider bg-elevated px-2">
           {state.permissionMode === "autonomous" ? (
             <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
           ) : (
@@ -283,10 +283,10 @@ export function TopBar({
             aria-label="Política de Permissões"
             value={state.permissionMode}
             onChange={(e) => onChangePermissionMode(e.target.value as PermissionMode)}
-            className="max-w-[140px] bg-transparent text-xs font-medium text-[#dedede] focus:outline-none"
+            className="max-w-[140px] bg-transparent text-xs font-medium text-foreground focus:outline-none"
           >
             {(Object.keys(PERMISSION_LABELS) as PermissionMode[]).map((mode) => (
-              <option key={mode} value={mode} className="bg-[#232323]">
+              <option key={mode} value={mode} className="bg-panel">
                 {PERMISSION_LABELS[mode]}
               </option>
             ))}
@@ -300,14 +300,14 @@ export function TopBar({
           className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
             state.computerUseEnabled
               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
-              : "border-[#3c3c3c] bg-[#272727] text-[#b6b6b6] hover:bg-surface-hover"
+              : "border-divider bg-elevated text-secondary hover:bg-surface-hover"
           }`}
           title="Ativar ou pausar ações mutantes de Computer Use no Windows"
         >
           {state.computerUseEnabled ? (
             <Monitor className="h-3.5 w-3.5 text-emerald-400" />
           ) : (
-            <PauseCircle className="h-3.5 w-3.5 text-[#b6b6b6]" />
+            <PauseCircle className="h-3.5 w-3.5 text-secondary" />
           )}
           {state.computerUseEnabled ? "CUA: Ativo" : "CUA: Pausado"}
         </button>
@@ -325,8 +325,8 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#3a3a3a] bg-[#272727] px-2.5 text-xs font-medium text-[#dedede] transition-colors hover:border-[#505050] hover:bg-surface-hover"
-          title="Configurar Provedores de LLM e Servidores MCP"
+          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-divider bg-elevated px-2.5 text-xs font-medium text-foreground transition-colors hover:border-strong hover:bg-surface-hover"
+          title="Configurar aparência, provedores e servidores MCP"
         >
           <Settings className="h-3.5 w-3.5" />
           <span className="sr-only">Configurações</span>
