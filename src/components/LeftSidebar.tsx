@@ -483,6 +483,13 @@ export function LeftSidebar({
               />
             </div>
 
+            <div className="flex items-center justify-between gap-2 rounded-md border border-divider bg-canvas px-2.5 py-1.5 text-[11px] text-secondary">
+              <span>Anti-loop ativo (janela de 12 leituras · ciclos A↔B)</span>
+              <span className="shrink-0 font-mono text-foreground tabular-nums">
+                {state.tools.filter((t) => t.active).length}/{state.tools.length}
+              </span>
+            </div>
+
             <div className="flex flex-col gap-3">
               {Object.entries(groupedTools).map(([group, list]) => (
                 <div key={group}>

@@ -30,4 +30,13 @@ This document records the incremental changes introduced in **Anamnesis 1.3** to
   - `src/components/LeftSidebar.tsx` documents the cache-safe frozen snapshot behavior under **Memória → Memória Persistente**.
 - **Verification:** `server/token-economy-test.ts` proves `systemPromptOptions.sections` remains 100% byte-identical across turns while toggling Plan Mode, changing executor, and editing `MEMORY.md` on disk.
 
+## 4. Sliding-Window Read-Only Loop Detector (`A <-> B` Cycles)
+
+- **Problem:** A single `last === current` repeat counter catches `A, A, A, A`, but fails to stop alternating ping-pong loops (`read(a) -> grep(x) -> read(a) -> grep(x)`) or frequent redundant re-reads within a short span.
+- **Change:**
+  - `server/extensions/token-economy.ts` exports `detectReadOnlyLoop(window)` over a sliding window of the last 12 deterministic read-only tool calls (`LOOP_TOOLS`), catching (a) 4 consecutive identical lookups, (b) 2-step or 3-step periodic cycles repeated 3x (`A, B, A, B, A, B` or `A, B, C` x3), and (c) 5 occurrences of the same call within 12 calls. Any mutating/UI tool or `before_agent_start` resets the window.
+  - `src/components/LeftSidebar.tsx` displays the active tool ratio and sliding-window anti-loop status banner under the **Tools** tab.
+- **Verification:** `server/token-economy-test.ts` validates consecutive streaks, 2-step and 3-step alternating cycles, 5-in-12 window frequency, and window reset across `write`.
+
+
 

@@ -8,7 +8,7 @@ import { createPlanAndPermissionsExtension } from "./extensions/plan-and-permiss
 import { createPlannedExecutorExtension } from "./extensions/planned-executor.js";
 import { collectTokenUsage } from "./core/token-usage.js";
 import { ConfigStore } from "./core/config-store.js";
-import { canonicalJson, createTokenEconomyExtension } from "./extensions/token-economy.js";
+import { canonicalJson, createTokenEconomyExtension, detectReadOnlyLoop } from "./extensions/token-economy.js";
 
 const u = collectTokenUsage([
   {type:"message", message:{role:"assistant", usage:{input:100,output:20,cacheRead:80,cacheWrite:20,cacheWrite1h:10}}},
@@ -64,6 +64,29 @@ try {
   assert.equal(await handlers.tool_call({toolName:"grep",input:{a:1,b:2}}),undefined);
   for(let i=0;i<6;i++) assert.equal(await handlers.tool_call({toolName:"pc_wait",input:{ms:1000}}),undefined);
   for(let i=0;i<6;i++) assert.equal(await handlers.tool_call({toolName:"write",input:{path:"a"}}),undefined);
+
+  // Sliding-window alternating A<->B cycle detection and reset on mutating tool
+  await handlers.before_agent_start();
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await handlers.tool_call({ toolName: "read", input: { path: "src/a.ts" } }), undefined);
+    assert.equal(await handlers.tool_call({ toolName: "grep", input: { pattern: "foo" } }), undefined);
+  }
+  assert.equal(await handlers.tool_call({ toolName: "read", input: { path: "src/a.ts" } }), undefined);
+  const alternatingBlock = await handlers.tool_call({ toolName: "grep", input: { pattern: "foo" } });
+  assert.equal(alternatingBlock.block, true);
+  assert.equal(alternatingBlock.terminate, true);
+
+  // Mutating tool resets read loop history
+  await handlers.before_agent_start();
+  assert.equal(await handlers.tool_call({ toolName: "read", input: { path: "a" } }), undefined);
+  assert.equal(await handlers.tool_call({ toolName: "grep", input: { q: "x" } }), undefined);
+  assert.equal(await handlers.tool_call({ toolName: "read", input: { path: "a" } }), undefined);
+  assert.equal(await handlers.tool_call({ toolName: "write", input: { path: "a", content: "updated" } }), undefined);
+  assert.equal(await handlers.tool_call({ toolName: "grep", input: { q: "x" } }), undefined);
+  assert.equal(await handlers.tool_call({ toolName: "read", input: { path: "a" } }), undefined);
+
+  assert.equal(detectReadOnlyLoop(["a", "b", "c", "a", "b", "c", "a", "b", "c"])?.kind, "periodic");
+  assert.equal(detectReadOnlyLoop(["a", "b", "a", "c", "a", "d", "a", "e", "a"])?.kind, "frequency");
   const original = "INICIO"+"x".repeat(26000)+"FIM";
   const result=await handlers.tool_result({toolName:"powershell",content:[{type:"text",text:original}]});
   assert(result.content[0].text.startsWith("INICIO")); assert(result.content[0].text.endsWith("FIM"));
