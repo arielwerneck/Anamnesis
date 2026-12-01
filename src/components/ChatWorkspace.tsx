@@ -381,7 +381,7 @@ export function ChatWorkspace({
 
   const submit = () => {
     if (!input.trim() && attachments.length === 0) return;
-    if (!state.activeModel && !state.isStreaming) { onOpenSettings(); return; }
+    if (!hasModel && !state.isStreaming) { onOpenSettings(); return; }
     const imgs = attachments.map(({ data, mimeType }) => ({ data, mimeType }));
     if (!onSendPrompt(input, imgs.length ? imgs : undefined, state.isStreaming ? streamingBehavior : undefined)) return;
     setInput("");
@@ -436,7 +436,7 @@ export function ChatWorkspace({
     );
   };
 
-  const hasModel = state.availableModels.length > 0 && state.activeModel !== null;
+  const hasModel = state.availableModels.some(model => model.id === state.activeModel?.id && model.provider === state.activeModel.provider);
 
   return (
     <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
