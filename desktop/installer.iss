@@ -7,7 +7,7 @@
 [Setup]
 AppId={{952313F3-3E23-4D95-BD23-65BE3DB2A1EF}
 AppName=Anamnesis
-AppVersion=1.1.0
+AppVersion=1.2.0
 AppPublisher=Anamnesis
 DefaultDirName={localappdata}\Programs\Anamnesis
 DefaultGroupName=Anamnesis
@@ -16,7 +16,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Anamnesis-Setup-1.1.0-x64
+OutputBaseFilename=Anamnesis-Setup-1.2.0-x64
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

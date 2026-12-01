@@ -8,7 +8,7 @@ Ele reúne em um único programa local as principais capacidades do fluxo do Cla
 
 ## Instalação no Windows
 
-1. Baixe `Anamnesis-Setup-1.1.0-x64.exe` na página [Releases](https://github.com/arielwerneck/anamnesis/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
+1. Baixe `Anamnesis-Setup-1.2.0-x64.exe` na página [Releases](https://github.com/arielwerneck/anamnesis/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
 2. Execute o instalador e siga as instruções. O aplicativo é instalado para o usuário atual, sem administrador. Windows x64, .NET Framework 4.x e Microsoft Edge WebView2 Runtime são necessários. O Node.js já está incluído; não é preciso instalá-lo separadamente. Se o WebView2 estiver ausente, instale-o pela [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 3. Abra **Anamnesis** pelo menu Iniciar. Para OAuth, abra **Conectar conta OAuth** no menu Iniciar, digite `/login`, escolha o provedor e conclua o login no navegador. Reinicie o Anamnesis depois do login e escolha o provedor/modelo. A disponibilidade depende da conta e do provedor. Também é possível configurar chaves de API nas configurações do aplicativo.
 
