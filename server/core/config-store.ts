@@ -16,6 +16,7 @@ export interface StoredConfig {
   workspaceDir: string;
   activeProvider?: string;
   activeModelId?: string;
+  executorModel?: string | null;
   thinkingLevel: ThinkingLevel;
   permissionMode: PermissionMode;
   computerUseEnabled: boolean;

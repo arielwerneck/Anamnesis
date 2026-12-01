@@ -262,6 +262,7 @@ export interface HarnessStateSnapshot {
   computerUseEnabled: boolean;
   thinkingLevel: ThinkingLevel;
   activeModel: { provider: string; id: string; name: string } | null;
+  executorModel: string | null;
   availableModels: ModelOption[];
   contextUsage: ContextUsageInfo;
   tokenUsage: TokenUsageInfo;
@@ -293,6 +294,7 @@ export type ClientMessage =
   | { type: "set_permission_mode"; mode: PermissionMode }
   | { type: "set_computer_use"; enabled: boolean }
   | { type: "set_model"; provider: string; modelId: string }
+  | { type: "set_executor_model"; model: string | null }
   | { type: "set_thinking_level"; level: ThinkingLevel }
   | { type: "cua_capture"; windowTitle?: string }
   | { type: "cua_list_windows" }
@@ -328,7 +330,7 @@ export type ServerEvent =
   | { type: "session:list"; sessions: SessionSummaryInfo[]; activeSessionId: string }
   | { type: "tools:updated"; tools: ToolCatalogItem[]; planMode: boolean }
   | { type: "settings:updated"; providerSettings: ProviderSettings; availableModels: ModelOption[]; activeModel: { provider: string; id: string; name: string } | null }
-  | { type: "config:updated"; workspaceDir?: string; permissionMode?: PermissionMode; computerUseEnabled?: boolean; thinkingLevel?: ThinkingLevel; planMode?: boolean }
+  | { type: "config:updated"; workspaceDir?: string; permissionMode?: PermissionMode; computerUseEnabled?: boolean; thinkingLevel?: ThinkingLevel; planMode?: boolean; executorModel?: string | null }
   | { type: "todos:updated"; todos: TodoItem[] }
   | { type: "subagent:updated"; subagent: SubagentState }
   | { type: "cua:snapshot"; snapshot: ComputerSnapshot }

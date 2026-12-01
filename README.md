@@ -199,6 +199,7 @@ O comando `build:desktop`:
 | `npm.cmd run test:security` | Testa migração de chaves, sessão local, origens e WebSocket |
 | `npm.cmd run test:subagent-security` | Testa as restrições de ferramentas e permissões dos subagentes |
 | `npm.cmd run test:tokens` | Testa métricas, consultas repetidas, saídas longas e Plan Mode |
+| `npm.cmd run test:planned-executor` | Testa escopo, propostas, aprovações e verificações do executor |
 
 ---
 
@@ -224,3 +225,11 @@ Na aba **Sessões**, abra **Uso de tokens da sessão** para ver os valores retor
 Para preservar o prefixo, o Plan Mode não altera as definições de ferramentas; o bloqueio acontece no servidor. O SDK aplica as alterações de seções do prompt conforme o suporte do provedor. Trocas de modelo, ferramentas MCP, configurações, memória e compactação ainda podem provocar reconstrução do prefixo; não se força um TTL nem se presume cache para todos os modelos.
 
 Consultas idênticas de leitura repetidas quatro vezes consecutivas na mesma execução são interrompidas para evitar loops. Ações de escrita, espera e controle do PC não participam dessa regra. Saídas textuais de shell, busca e web acima de 24 mil caracteres são reduzidas preservando começo e fim; o conteúdo completo fica em `data/tool-output/`, indicado na resposta da ferramenta. Se a gravação falhar, a saída original é mantida. Os arquivos podem conter dados sensíveis e permanecem na pasta local `data/` até serem removidos pelo usuário.
+
+### Planejador e executor
+
+Na barra superior, selecione um **Modelo executor** entre os modelos configurados. O modelo principal continua como planejador e revisor; o executor fica desativado até a seleção explícita. Ao delegar uma tarefa mecânica, o planejador fornece objetivo, invariantes, passos por arquivo e verificações. O executor recebe o plano e o conteúdo dos arquivos declarados, inclusive quando pertence a outro provedor. Escolha o provedor de acordo com a sensibilidade dos dados.
+
+A ferramenta `execute_mechanical_plan` aceita até seis arquivos existentes de texto UTF-8, sem links simbólicos ou hard links, e até quatro verificações. O executor retorna substituições exatas; antes de aplicar, o harness valida os caminhos, o conteúdo e as âncoras. As edições passam pela ferramenta `edit` da sessão principal e as verificações pela ferramenta `powershell`, respeitando Plan Mode, permissões e cancelamento. O resultado inclui diff, verificações e uso de tokens do executor quando disponível; o planejador precisa revisar o resultado. Se uma edição ou verificação falhar, o fluxo para e retorna o problema para a sessão principal. Alterações anteriores não são revertidas automaticamente.
+
+Este fluxo não é um sandbox de sistema: comandos de verificação aprovados podem ter efeitos além dos arquivos listados. Na versão atual, ele não cria arquivos, não executa um loop autônomo de ferramentas no executor e não implementa reparo ou escalonamento automático, múltiplos ciclos de revisão, isolamento por contêiner ou orçamento em dólares. Não há garantia de que o modelo escolhido custe menos; compare os dados e preços aplicáveis antes de usá-lo em produção.

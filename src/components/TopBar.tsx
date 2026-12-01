@@ -25,6 +25,7 @@ interface TopBarProps {
   state: HarnessStateSnapshot;
   onChangeWorkspace: (dir: string) => Promise<void>;
   onSelectModel: (provider: string, modelId: string) => void;
+  onSelectExecutor: (model: string | null) => void;
   onChangeThinking: (level: ThinkingLevel) => void;
   onTogglePlanMode: (enabled: boolean) => void;
   onChangePermissionMode: (mode: PermissionMode) => void;
@@ -45,6 +46,7 @@ export function TopBar({
   state,
   onChangeWorkspace,
   onSelectModel,
+  onSelectExecutor,
   onChangeThinking,
   onTogglePlanMode,
   onChangePermissionMode,
@@ -214,6 +216,23 @@ export function TopBar({
                 </optgroup>
               ))
             )}
+          </select>
+
+          <select
+            aria-label="Modelo executor"
+            disabled={state.isStreaming}
+            title="Escolha o modelo para executar planos mecânicos. Os arquivos declarados serão enviados a este provedor."
+            value={state.executorModel ?? ""}
+            onChange={(e) => onSelectExecutor(e.target.value || null)}
+            className="h-8 max-w-[220px] rounded-md border border-[#263144] bg-[#151C28] px-2.5 text-xs font-medium text-[#E6EDF3] focus:border-sky-500 focus:outline-none disabled:opacity-50"
+          >
+            <option value="">Executor: desativado</option>
+            {state.executorModel && !state.availableModels.some(m => `${m.provider}/${m.id}` === state.executorModel) && <option value={state.executorModel}>Executor indisponível: {state.executorModel}</option>}
+            {Object.entries(groupedModels).map(([provider, models]) => (
+              <optgroup key={provider} label={provider.toUpperCase()}>
+                {models.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`}>Executor: {m.provider}/{m.id}</option>)}
+              </optgroup>
+            ))}
           </select>
 
           <div

@@ -199,6 +199,7 @@ export function useHarness() {
               permissionMode: ev.permissionMode ?? prev.permissionMode,
               computerUseEnabled: ev.computerUseEnabled ?? prev.computerUseEnabled,
               thinkingLevel: ev.thinkingLevel ?? prev.thinkingLevel,
+              executorModel: ev.executorModel !== undefined ? ev.executorModel : prev.executorModel,
               planMode: ev.planMode ?? prev.planMode,
             };
 
@@ -434,6 +435,7 @@ export function useHarness() {
     setPermissionMode: (mode: PermissionMode) => send({ type: "set_permission_mode", mode }),
     setComputerUseEnabled: (enabled: boolean) => send({ type: "set_computer_use", enabled }),
     setModel: (provider: string, modelId: string) => send({ type: "set_model", provider, modelId }),
+    setExecutorModel: (model: string | null) => send({ type: "set_executor_model", model }),
     setThinkingLevel: (level: ThinkingLevel) => send({ type: "set_thinking_level", level }),
     captureScreen: (windowTitle?: string) => {
       send({ type: "cua_capture", windowTitle });

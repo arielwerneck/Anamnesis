@@ -20,6 +20,7 @@ const EXPECTED_CUSTOM_TOOLS = [
   "todo_write",
   "enter_plan_mode",
   "exit_plan_mode",
+  "execute_mechanical_plan",
   "web_fetch",
   "web_search",
   "memory_read",

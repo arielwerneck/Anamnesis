@@ -36,6 +36,7 @@ import { createComputerUseExtension } from "../extensions/computer-use.js";
 import { createFileTrackerExtension } from "../extensions/file-tracker.js";
 import { createMultiAgentExtension, type MultiAgentRuntimeContext } from "../extensions/multi-agent.js";
 import { createPlanAndPermissionsExtension } from "../extensions/plan-and-permissions.js";
+import { createPlannedExecutorExtension } from "../extensions/planned-executor.js";
 import { HarnessBridge } from "../extensions/shared-state.js";
 import { createTokenEconomyExtension } from "../extensions/token-economy.js";
 import { collectTokenUsage } from "./token-usage.js";
@@ -47,7 +48,7 @@ const CLOUD_PROVIDERS: CloudProviderId[] = ["anthropic", "openai", "google", "op
 function categorizeTool(name: string): ToolCatalogItem["category"] {
   if (name.startsWith("pc_")) return "computer";
   if (name === "spawn_subagent" || name === "run_subagents_parallel") return "multiagent";
-  if (name === "todo_write" || name === "enter_plan_mode" || name === "exit_plan_mode") return "plan";
+  if (name === "todo_write" || name === "enter_plan_mode" || name === "exit_plan_mode" || name === "execute_mechanical_plan") return "plan";
   if (name.startsWith("mcp__")) return "mcp";
   if (["read", "write", "edit", "grep", "find", "ls", "powershell", "bash"].includes(name)) return "core";
   if (["web_fetch", "web_search", "memory_read", "memory_write", "memory_delete", "list_skills", "save_skill"].includes(name)) {
@@ -372,6 +373,7 @@ export class HarnessService {
         createComputerUseExtension(this.bridge, this.driver),
         createMultiAgentExtension(this.bridge, () => this.getMultiAgentContext()),
         createPlanAndPermissionsExtension(this.bridge, () => this.broadcastToolsUpdated()),
+        createPlannedExecutorExtension(this.bridge, () => ({ modelRuntime: this.modelRuntime, executorModel: this.configStore.get().executorModel ?? null })),
         createClaudeToolsExtension(this.bridge),
         createFileTrackerExtension(this.bridge),
         createTokenEconomyExtension(this.dataDir),
@@ -709,6 +711,7 @@ export class HarnessService {
       computerUseEnabled: this.bridge.computerUseEnabled,
       thinkingLevel: (this.session.thinkingLevel || this.configStore.get().thinkingLevel) as ThinkingLevel,
       activeModel: model ? { provider: model.provider, id: model.id, name: model.name || model.id } : null,
+      executorModel: this.configStore.get().executorModel ?? null,
       availableModels: this.getAvailableModels(),
       contextUsage: this.getContextUsageInfo(),
       tokenUsage: this.getTokenUsageInfo(),
@@ -828,6 +831,17 @@ export class HarnessService {
       activeModel: { provider: model.provider, id: model.id, name: model.name || model.id },
     });
     this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
+  }
+
+  async setExecutorModel(spec: string | null): Promise<void> {
+    if (this.isStreaming || this.session.isStreaming) throw new Error("Aguarde a resposta atual terminar antes de trocar o executor.");
+    if (spec !== null) {
+      const slash = spec.indexOf("/");
+      const model = slash > 0 ? this.modelRuntime.getModel(spec.slice(0, slash), spec.slice(slash + 1)) : undefined;
+      if (!model || !this.modelRuntime.hasConfiguredAuth(model.provider)) throw new Error("Modelo executor indisponível ou sem autenticação.");
+    }
+    await this.configStore.update({ executorModel: spec });
+    this.broadcast({ type: "config:updated", executorModel: spec });
   }
 
   async setThinkingLevel(level: ThinkingLevel): Promise<void> {

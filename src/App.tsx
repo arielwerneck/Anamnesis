@@ -25,6 +25,7 @@ export function App() {
     setPermissionMode,
     setComputerUseEnabled,
     setModel,
+    setExecutorModel,
     setThinkingLevel,
     captureScreen,
     listWindows,
@@ -63,6 +64,7 @@ export function App() {
         state={state}
         onChangeWorkspace={setWorkspace}
         onSelectModel={setModel}
+        onSelectExecutor={setExecutorModel}
         onChangeThinking={setThinkingLevel}
         onTogglePlanMode={setPlanMode}
         onChangePermissionMode={setPermissionMode}

@@ -324,6 +324,9 @@ async function main() {
           case "set_model":
             await harness.setModel(msg.provider, msg.modelId);
             break;
+          case "set_executor_model":
+            await harness.setExecutorModel(msg.model);
+            break;
           case "set_thinking_level":
             await harness.setThinkingLevel(msg.level);
             break;
