@@ -287,6 +287,59 @@ async function main() {
       });
     }
 
+    let wsQueue = Promise.resolve();
+    const handleControlMessage = async (msg: ClientMessage) => {
+      switch (msg.type) {
+        case "prompt":
+          void harness.sendPrompt(msg.text, msg.images, msg.streamingBehavior);
+          break;
+        case "set_plan_mode":
+          harness.setPlanMode(msg.enabled);
+          break;
+        case "set_permission_mode":
+          await harness.setPermissionMode(msg.mode);
+          break;
+        case "set_computer_use":
+          await harness.setComputerUseEnabled(msg.enabled);
+          break;
+        case "set_model":
+          await harness.setModel(msg.provider, msg.modelId);
+          break;
+        case "set_executor_model":
+          await harness.setExecutorModel(msg.model);
+          break;
+        case "set_thinking_level":
+          await harness.setThinkingLevel(msg.level);
+          break;
+        case "cua_capture":
+          await harness.captureScreen(msg.windowTitle);
+          break;
+        case "cua_list_windows":
+          await harness.listWindows();
+          break;
+        case "cua_focus_window":
+          await harness.focusWindow({ handle: msg.handle, titleContains: msg.titleContains });
+          await harness.captureScreen();
+          break;
+        case "cua_click_element":
+          await harness.clickElement(msg.elementId, msg.button ?? "left");
+          await harness.captureScreen();
+          break;
+        case "new_session":
+          await harness.newSession();
+          break;
+        case "switch_session":
+          await harness.switchSession(msg.path);
+          break;
+        case "compact_session":
+          await harness.compactSession();
+          break;
+        case "prune_observations":
+          await harness.pruneOldObservations();
+          break;
+      }
+    };
+
     ws.on("message", async (raw) => {
       let msg: ClientMessage;
       try {
@@ -295,79 +348,37 @@ async function main() {
         return;
       }
 
-      try {
-        switch (msg.type) {
-          case "prompt":
-            void harness.sendPrompt(msg.text, msg.images, msg.streamingBehavior);
-            break;
-          case "abort":
-            await harness.abortCurrent();
-            break;
-          case "abort_all":
-            await harness.abortAll();
-            break;
-          case "abort_subagent":
-            harness.bridge.abortSubagent(msg.id);
-            break;
-          case "ui_response":
+      if (msg.type === "abort" || msg.type === "abort_all" || msg.type === "abort_subagent" || msg.type === "ui_response") {
+        try {
+          if (msg.type === "abort") await harness.abortCurrent();
+          else if (msg.type === "abort_all") await harness.abortAll();
+          else if (msg.type === "abort_subagent") harness.bridge.abortSubagent(msg.id);
+          else if (msg.type === "ui_response") {
             harness.dialogs.respond(msg.id, {
               confirmed: msg.confirmed,
               value: msg.value,
               cancelled: msg.cancelled,
             });
-            break;
-          case "set_plan_mode":
-            harness.setPlanMode(msg.enabled);
-            break;
-          case "set_permission_mode":
-            await harness.setPermissionMode(msg.mode);
-            break;
-          case "set_computer_use":
-            await harness.setComputerUseEnabled(msg.enabled);
-            break;
-          case "set_model":
-            await harness.setModel(msg.provider, msg.modelId);
-            break;
-          case "set_executor_model":
-            await harness.setExecutorModel(msg.model);
-            break;
-          case "set_thinking_level":
-            await harness.setThinkingLevel(msg.level);
-            break;
-          case "cua_capture":
-            await harness.captureScreen(msg.windowTitle);
-            break;
-          case "cua_list_windows":
-            await harness.listWindows();
-            break;
-          case "cua_focus_window":
-            await harness.focusWindow({ handle: msg.handle, titleContains: msg.titleContains });
-            await harness.captureScreen();
-            break;
-          case "cua_click_element":
-            await harness.clickElement(msg.elementId, msg.button ?? "left");
-            await harness.captureScreen();
-            break;
-          case "new_session":
-            await harness.newSession();
-            break;
-          case "switch_session":
-            await harness.switchSession(msg.path);
-            break;
-          case "compact_session":
-            await harness.compactSession();
-            break;
-          case "prune_observations":
-            await harness.pruneOldObservations();
-            break;
+          }
+        } catch (err) {
+          sendToSocket(ws, {
+            type: "ui:notify",
+            level: "error",
+            message: err instanceof Error ? err.message : String(err),
+          });
         }
-      } catch (err) {
-        sendToSocket(ws, {
-          type: "ui:notify",
-          level: "error",
-          message: err instanceof Error ? err.message : String(err),
-        });
+        return;
       }
+
+      wsQueue = wsQueue.then(() =>
+        handleControlMessage(msg).catch((err) => {
+          sendToSocket(ws, {
+            type: "ui:notify",
+            level: "error",
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }),
+      );
     });
   });
 

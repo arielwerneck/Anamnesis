@@ -8,7 +8,7 @@ Ele reúne em um único programa local as principais capacidades do fluxo do Cla
 
 ## Instalação no Windows
 
-1. Baixe `Anamnesis-Setup-1.2.0-x64.exe` na página [Releases](https://github.com/arielwerneck/anamnesis/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
+1. Baixe `Anamnesis-Setup-1.3.0-x64.exe` na página [Releases](https://github.com/arielwerneck/anamnesis/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
 2. Execute o instalador e siga as instruções. O aplicativo é instalado para o usuário atual, sem administrador. Windows x64, .NET Framework 4.x e Microsoft Edge WebView2 Runtime são necessários. O Node.js já está incluído; não é preciso instalá-lo separadamente. Se o WebView2 estiver ausente, instale-o pela [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 3. Abra **Anamnesis** pelo menu Iniciar. Para OAuth, abra **Conectar conta OAuth** no menu Iniciar, digite `/login`, escolha o provedor e conclua o login no navegador. Reinicie o Anamnesis depois do login e escolha o provedor/modelo. A disponibilidade depende da conta e do provedor. Também é possível configurar chaves de API nas configurações do aplicativo.
 
@@ -112,7 +112,7 @@ Todas as extensões seguem o contrato nativo `ExtensionFactory` do Pi `1.7.0` (`
 ### 5. Interface GUI Estruturada (`src/`)
 Construída em **React 19 + TypeScript + Vite + Tailwind CSS v4**, com tema grafite, barra compacta, conversa central e painéis laterais recolhíveis:
 
-- **[src/components/TopBar.tsx](src/components/TopBar.tsx)**: status WebSocket, seletor de workspace com botão **Procurar Pasta...** nativo do Windows, seletor agrupado de Provedor/Modelo, nível de `Thinking`, toggle **Plan Mode**, política de permissões, toggle **CUA**, botão vermelho **Parar Tudo** (Kill Switch) e **Configurações**.
+- **[src/components/TopBar.tsx](src/components/TopBar.tsx)**: status WebSocket, seletor de workspace com botão **Procurar Pasta...** nativo do Windows, seletor agrupado de Provedor/Modelo, nível de `Thinking` (com guarda de confirmação quando uma troca no meio de uma sessão aquecida invalidaria o cache de prefixo), toggle **Plan Mode**, política de permissões, toggle **CUA**, botão vermelho **Parar Tudo** (Kill Switch) e **Configurações**.
 - **[src/components/LeftSidebar.tsx](src/components/LeftSidebar.tsx)**: painel recolhível (auto-recolhe abaixo de `1024px`) com 4 abas — **Sessões** (histórico + medidor da janela de contexto + *Compactar*), **Tarefas** (checklist viva + aviso de Plan Mode), **Memória** (`MEMORY.md` e `SKILL.md`) e **Tools** (catálogo filtrável agrupado por categoria).
 - **[src/components/ChatWorkspace.tsx](src/components/ChatWorkspace.tsx)**: stream de conversa com Markdown (`react-markdown` + `remark-gfm`), blocos recolhíveis de raciocínio (`thinking`), cards estruturados de `ToolCall` com parâmetros JSON, saída, duração e miniaturas ampliáveis de screenshots, card interativo de **Aprovação / Diálogo do Agente** e composer com anexo de imagens, chips rápidos e `Steer`/`Follow-up` durante streaming.
 - **[src/components/RightInspector.tsx](src/components/RightInspector.tsx)**: painel lateral com três abas, recolhido ao abrir em janelas com menos de 1280 px:
@@ -156,10 +156,14 @@ anamnesis/
 │   │   ├── computer-use.ts         # Extensão Pi: ferramentas pc_*
 │   │   ├── multi-agent.ts          # Extensão Pi: spawn_subagent e run_subagents_parallel
 │   │   ├── plan-and-permissions.ts # Extensão Pi: Plan Mode, permissões e todo_write
-│   │   ├── claude-tools.ts         # Extensão Pi: web_fetch, web_search, memória e skills
+│   │   ├── claude-tools.ts         # Extensão Pi: web_fetch, web_search, memória e skills (prefixo congelado)
+│   │   ├── planned-executor.ts     # Extensão Pi: delegação mecânica validada com gate de verificação
+│   │   ├── token-economy.ts        # Extensão Pi: detector anti-loop deslizante e corte de saídas longas
+│   │   ├── observation-masking.ts  # Extensão Pi: mascaramento em lote com histerese (context_edit)
 │   │   └── file-tracker.ts         # Extensão Pi: rastreador de diffs de write/edit
 │   ├── core/
-│   │   ├── config-store.ts         # Persistência de configurações, chaves e mcp.json
+│   │   ├── config-store.ts         # Persistência DPAPI de configurações, chaves e mcp.json (deferred)
+│   │   ├── token-usage.ts          # Telemetria por requisição e diagnóstico de quebras de cache
 │   │   ├── ui-bridge.ts            # Implementação Web de ExtensionUIContext
 │   │   └── harness-service.ts      # Orquestrador central sobre o Pi SDK
 │   ├── index.ts                    # Servidor Express + WebSocket + folder picker nativo
@@ -236,7 +240,7 @@ Subagentes não possuem interface para pedir aprovações individuais. Nos modos
 
 Na aba **Sessões**, abra **Uso de tokens da sessão** para ver os totais e o histórico das últimas requisições retornadas pelo SDK: entrada sem cache, leitura e gravação em cache, saída, percentual de acerto por requisição e diagnóstico automático da causa de reconstruções de cache (`Cache inicial`, `Compactação`, `Poda em lote`, `Troca de modelo`, `Troca de Thinking` ou alerta âmbar para `Miss inesperado`). Os totais seguem o ramo ativo da sessão principal, inclusive compactações com uso informado; subagentes não estão incluídos. Zero pode significar ausência de cache ou ausência de dados do provedor. Esses números não são fatura nem garantem economia.
 
-Para preservar o prefixo (`tools -> system -> messages`), nem o Plan Mode nem alterações de `MEMORY.md` ou do executor modificam o prompt de sistema ou as definições de ferramentas no meio da sessão: o bloqueio acontece no servidor e as mudanças dinâmicas entram ao final da conversa como `<system-reminder>` append-only (`display: false`). Novos servidores MCP usam exposição `"deferred"` por padrão em `data/agent/mcp.json` (carregamento sob demanda via `tool_search`, com alternância por servidor para `"direct"` em **Configurações → MCP**). Trocas de modelo, nível de Thinking, ferramentas MCP diretas e compactação ainda provocam reconstrução do prefixo; não se força um TTL nem se presume cache para todos os modelos.
+Para preservar o prefixo (`tools -> system -> messages`), nem o Plan Mode nem alterações de `MEMORY.md` ou do executor modificam o prompt de sistema ou as definições de ferramentas no meio da sessão: o bloqueio acontece no servidor e as mudanças dinâmicas entram ao final da conversa como `<system-reminder>` append-only (`display: false`). Novos servidores MCP usam exposição `"deferred"` por padrão em `data/agent/mcp.json` (carregamento sob demanda via `tool_search`, com alternância por servidor para `"direct"` em **Configurações → MCP**). Trocas de modelo, nível de Thinking, ferramentas MCP diretas e compactação ainda provocam reconstrução do prefixo; por isso, a barra superior exibe confirmação quando você troca modelo ou Thinking em uma sessão já aquecida (>= 2 mil tokens), oferecendo continuar ou iniciar uma nova sessão. Não se força um TTL nem se presume cache para todos os modelos. Consulte também [docs/prefix-cache-architecture.md](docs/prefix-cache-architecture.md).
 
 Para evitar loops, uma janela deslizante das últimas 12 consultas determinísticas de leitura interrompe tanto repetições consecutivas (4x) quanto ciclos alternados (`A↔B` ou `A→B→C` repetidos 3x) e re-leituras excessivas (5x na janela); ações de escrita, espera e controle do PC limpam a janela e não participam dessa trava. Resultados antigos grandes ou screenshots (`>= 80 mil` caracteres ou `>= 3` imagens fora dos últimos 6 resultados) são mascarados em lote com histerese via entradas append-only `context_edit` (com contadores e botão **Podar antigas** em **Sessões**), evitando invalidação contínua do prefixo a cada turno. Saídas textuais de shell, busca e web acima de 24 mil caracteres são reduzidas preservando começo e fim; o conteúdo completo fica em `data/tool-output/`, indicado na resposta da ferramenta. Se a gravação falhar, a saída original é mantida. Os arquivos podem conter dados sensíveis e permanecem na pasta local `data/` até serem removidos pelo usuário.
 

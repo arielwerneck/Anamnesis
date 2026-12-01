@@ -74,6 +74,7 @@ export function App() {
         onSelectModel={setModel}
         onSelectExecutor={setExecutorModel}
         onChangeThinking={setThinkingLevel}
+        onNewSession={newSession}
         onTogglePlanMode={setPlanMode}
         onChangePermissionMode={setPermissionMode}
         onToggleComputerUse={setComputerUseEnabled}

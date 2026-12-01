@@ -56,6 +56,29 @@ This document records the incremental changes introduced in **Anamnesis 1.3** to
   - `shared/protocol.ts` adds `warmupNote` on `SubagentState`, and `src/components/SubagentsPanel.tsx` displays the queued status badge, warmup note, and cache-warm orchestration summary.
 - **Verification:** `server/subagent-security-test.ts` verifies leader-first staggering for matching prefix groups, immediate start for independent groups, ordered results, and non-blocking timeout fallback.
 
+## 7. Mid-Session Model & Thinking Warm-Cache Guard
+
+- **Problem:** Switching the active LLM model or reasoning (`Thinking`) effort mid-conversation after thousands of input/cached tokens have accumulated breaks the active provider prefix cache (and cannot reuse Anthropic prompt caches across models or reasoning effort levels). Users often trigger this accidentally from the top bar when they meant to start a fresh task or delegate via subagent/executor.
+- **Change:**
+  - `src/App.tsx` passes `onNewSession` into `TopBar`.
+  - `src/components/TopBar.tsx` tracks accumulated warm tokens (`input + cacheRead + cacheWrite`). Once a session has `requests > 0` and `>= 2000` accumulated tokens, changing `Modelo` or `Thinking` opens an inline confirmation dialog (`fixed left-3 top-12 z-50`) explaining the warm-cache invalidation and offering three choices: **Cancelar**, **Trocar nesta sessão**, or **Nova sessão** (`Nova sessão com este modelo`).
+  - `server/index.ts` serializes stateful WebSocket control commands per socket (`wsQueue`) so launching a new session and immediately selecting a model executes deterministically in order while keeping `abort*` and `ui_response` instant.
+- **Verification:** TypeScript (`tsconfig.json` and `tsconfig.server.json`), Vite production build, all 6 server smoke/security/token test suites, `impeccable` UI detector, native Windows desktop compilation (`desktop-app/Anamnesis.exe`), and live browser verification of the top-bar confirmation dialog on a warm session.
+
+## Verification Commands
+
+| Check | Command |
+| :--- | :--- |
+| Token economy, cache telemetry & batch masking | `npm.cmd run test:tokens` |
+| Multi-agent security & staggered cache warmup | `npm.cmd run test:subagent-security` |
+| Security (DPAPI, origins, cookies, WebSocket) | `npm.cmd run test:security` |
+| Mechanical executor gate & checks | `npm.cmd run test:planned-executor` |
+| Full Pi SDK harness smoke test | `npm.cmd run test:harness` |
+| Windows Computer Use smoke test | `npm.cmd run test:cua` |
+| Full frontend + server build & typecheck | `npm.cmd run build` |
+| Native Windows WebView2 executable build | `npm.cmd run build:desktop` |
+
+
 
 
 

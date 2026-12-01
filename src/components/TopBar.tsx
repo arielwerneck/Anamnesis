@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  AlertTriangle,
   Brain,
   FolderOpen,
   Monitor,
@@ -27,6 +28,7 @@ interface TopBarProps {
   onSelectModel: (provider: string, modelId: string) => void;
   onSelectExecutor: (model: string | null) => void;
   onChangeThinking: (level: ThinkingLevel) => void;
+  onNewSession: () => void;
   onTogglePlanMode: (enabled: boolean) => void;
   onChangePermissionMode: (mode: PermissionMode) => void;
   onToggleComputerUse: (enabled: boolean) => void;
@@ -48,6 +50,7 @@ export function TopBar({
   onSelectModel,
   onSelectExecutor,
   onChangeThinking,
+  onNewSession,
   onTogglePlanMode,
   onChangePermissionMode,
   onToggleComputerUse,
@@ -59,6 +62,43 @@ export function TopBar({
   const [wsError, setWsError] = useState<string | null>(null);
   const [savingWs, setSavingWs] = useState(false);
   const [browsingWs, setBrowsingWs] = useState(false);
+  const [pendingCacheChange, setPendingCacheChange] = useState<
+    | { kind: "model"; provider: string; modelId: string }
+    | { kind: "thinking"; level: ThinkingLevel }
+    | null
+  >(null);
+
+  const warmTokens = state.tokenUsage.input + state.tokenUsage.cacheRead + state.tokenUsage.cacheWrite;
+  const hasWarmCache = state.tokenUsage.requests > 0 && warmTokens >= 2000;
+
+  const requestModelChange = (provider: string, modelId: string) => {
+    if (state.activeModel?.provider === provider && state.activeModel?.id === modelId) return;
+    if (hasWarmCache) {
+      setPendingCacheChange({ kind: "model", provider, modelId });
+      return;
+    }
+    onSelectModel(provider, modelId);
+  };
+
+  const requestThinkingChange = (level: ThinkingLevel) => {
+    if (level === state.thinkingLevel) return;
+    if (hasWarmCache) {
+      setPendingCacheChange({ kind: "thinking", level });
+      return;
+    }
+    onChangeThinking(level);
+  };
+
+  const applyPendingCacheChange = (inNewSession: boolean) => {
+    if (!pendingCacheChange) return;
+    if (inNewSession) onNewSession();
+    if (pendingCacheChange.kind === "model") {
+      onSelectModel(pendingCacheChange.provider, pendingCacheChange.modelId);
+    } else {
+      onChangeThinking(pendingCacheChange.level);
+    }
+    setPendingCacheChange(null);
+  };
 
   const handleBrowseWorkspace = async () => {
     setWsError(null);
@@ -200,7 +240,7 @@ export function TopBar({
               const val = e.target.value;
               const idx = val.indexOf("::");
               if (idx > 0) {
-                onSelectModel(val.slice(0, idx), val.slice(idx + 2));
+                requestModelChange(val.slice(0, idx), val.slice(idx + 2));
               }
             }}
             className="h-7 max-w-[175px] rounded-md border border-divider bg-elevated px-2.5 text-xs font-medium text-foreground focus:border-sky-500 focus:outline-none"
@@ -245,7 +285,7 @@ export function TopBar({
             <select
               aria-label="Nível de raciocínio"
               value={state.thinkingLevel}
-              onChange={(e) => onChangeThinking(e.target.value as ThinkingLevel)}
+              onChange={(e) => requestThinkingChange(e.target.value as ThinkingLevel)}
               className="bg-transparent text-xs font-medium text-foreground focus:outline-none"
             >
               <option value="off" className="bg-panel">Thinking: Off</option>
@@ -332,6 +372,51 @@ export function TopBar({
           <span className="sr-only">Configurações</span>
         </button>
       </div>
+
+      {pendingCacheChange && (
+        <div
+          role="dialog"
+          aria-labelledby="cache-guard-title"
+          className="fixed left-3 top-12 z-50 w-[410px] max-w-[calc(100vw-24px)] rounded-lg border border-amber-500/40 bg-panel p-3.5 shadow-xl sm:left-48"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div id="cache-guard-title" className="text-xs font-semibold text-foreground">
+                Reconstrução do cache de prefixo
+              </div>
+              <p className="text-[11px] leading-relaxed text-secondary">
+                {pendingCacheChange.kind === "model"
+                  ? `Trocar para ${pendingCacheChange.provider}/${pendingCacheChange.modelId} no meio da sessão invalida o cache quente (~${Math.round(warmTokens / 1000).toLocaleString("pt-BR")}k tokens acumulados).`
+                  : `Alterar Thinking para "${pendingCacheChange.level}" no meio da sessão invalida o prefixo já em cache (~${Math.round(warmTokens / 1000).toLocaleString("pt-BR")}k tokens acumulados).`}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingCacheChange(null)}
+                  className="rounded px-2.5 py-1 text-[11px] text-secondary hover:bg-surface-hover"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPendingCacheChange(false)}
+                  className="rounded border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25"
+                >
+                  Trocar nesta sessão
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPendingCacheChange(true)}
+                  className="rounded bg-sky-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-sky-500"
+                >
+                  {pendingCacheChange.kind === "model" ? "Nova sessão com este modelo" : "Nova sessão"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
