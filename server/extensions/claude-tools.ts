@@ -98,16 +98,20 @@ export async function readAllSkills(bridge: HarnessBridge): Promise<SkillRecord[
   return skills;
 }
 
+const STATIC_HARNESS_SECTION = [
+  "Você está operando dentro do Anamnesis (harness autônomo baseado no Pi com GUI estruturada em Português).",
+  "Sempre que a tarefa envolver múltiplos passos, registre e atualize o progresso com todo_write.",
+  "Para tarefas visuais ou controle de aplicativos no Windows, use pc_screenshot (Set-of-Marks) antes de pc_click/pc_type.",
+  "Para análises grandes, revisões ou frentes independentes, considere delegar via spawn_subagent ou run_subagents_parallel.",
+].join("\n");
+
 export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFactory {
   return (pi) => {
-    pi.on("before_agent_start", async (event) => {
-      event.systemPromptOptions.sections["anamnesis_harness"] = [
-        "Você está operando dentro do Anamnesis (harness autônomo baseado no Pi com GUI estruturada em Português).",
-        "Sempre que a tarefa envolver múltiplos passos, registre e atualize o progresso com todo_write.",
-        "Para tarefas visuais ou controle de aplicativos no Windows, use pc_screenshot (Set-of-Marks) antes de pc_click/pc_type.",
-        "Para análises grandes, revisões ou frentes independentes, considere delegar via spawn_subagent ou run_subagents_parallel.",
-      ].join("\n");
+    let memoryInitialized = false;
+    let frozenMemorySection: string | undefined;
+    let lastDeliveredMemory = "";
 
+    const loadMemorySection = async (): Promise<string | undefined> => {
       const { globalPath, projectPath } = getMemoryPaths(bridge);
       const [globalMem, projectMem] = await Promise.all([
         readIfExists(globalPath),
@@ -121,11 +125,49 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
       if (projectMem.trim()) {
         parts.push(`### Memória do Projeto (${projectPath})\n${projectMem.trim().slice(0, 2500)}`);
       }
-      if (parts.length > 0) {
-        event.systemPromptOptions.sections["anamnesis_memory"] = parts.join("\n\n");
+      return parts.length > 0 ? parts.join("\n\n") : undefined;
+    };
+
+    const syncFrozenMemorySection = (sections: Record<string, string>) => {
+      sections["anamnesis_harness"] = STATIC_HARNESS_SECTION;
+      if (frozenMemorySection !== undefined) {
+        sections["anamnesis_memory"] = frozenMemorySection;
       } else {
-        delete event.systemPromptOptions.sections["anamnesis_memory"];
+        delete sections["anamnesis_memory"];
       }
+    };
+
+    pi.on("session_start", async () => {
+      frozenMemorySection = await loadMemorySection();
+      lastDeliveredMemory = frozenMemorySection ?? "";
+      memoryInitialized = true;
+    });
+
+    pi.on("before_agent_start", async (event) => {
+      if (!memoryInitialized) {
+        frozenMemorySection = await loadMemorySection();
+        lastDeliveredMemory = frozenMemorySection ?? "";
+        memoryInitialized = true;
+        syncFrozenMemorySection(event.systemPromptOptions.sections);
+        return undefined;
+      }
+
+      // Freeze system prompt sections for the lifetime of the session so mid-run
+      // memory edits do not invalidate the provider prefix cache.
+      syncFrozenMemorySection(event.systemPromptOptions.sections);
+      const currentMemory = (await loadMemorySection()) ?? "";
+      if (currentMemory === lastDeliveredMemory) {
+        return undefined;
+      }
+      lastDeliveredMemory = currentMemory;
+      const body = currentMemory || "(Memória persistente esvaziada nesta sessão.)";
+      return {
+        message: {
+          customType: "system-reminder",
+          content: `<system-reminder>\n[Atualização de MEMORY.md nesta sessão]\n${body}\n</system-reminder>`,
+          display: false,
+        },
+      };
     });
 
     pi.registerTool({

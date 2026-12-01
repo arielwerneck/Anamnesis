@@ -427,6 +427,10 @@ export function LeftSidebar({
                   {memory?.global.trim() ? `${memory.global.trim().split("\n").length} linha(s)` : "vazia"}
                 </span>
               </p>
+              <p className="mt-2 rounded border border-divider bg-canvas px-2 py-1 text-[10px] leading-relaxed text-muted">
+                Snapshot congelado no início da sessão (cache-safe); edições entram via{" "}
+                <code className="font-mono text-secondary">&lt;system-reminder&gt;</code>.
+              </p>
             </div>
 
             <div>

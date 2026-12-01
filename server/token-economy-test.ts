@@ -3,7 +3,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { EventEmitter } from "node:events";
+import { createClaudeToolsExtension, getMemoryPaths } from "./extensions/claude-tools.js";
 import { createPlanAndPermissionsExtension } from "./extensions/plan-and-permissions.js";
+import { createPlannedExecutorExtension } from "./extensions/planned-executor.js";
 import { collectTokenUsage } from "./core/token-usage.js";
 import { ConfigStore } from "./core/config-store.js";
 import { canonicalJson, createTokenEconomyExtension } from "./extensions/token-economy.js";
@@ -95,5 +97,64 @@ try {
   const mcpRaw = JSON.parse(await fs.readFile(store.mcpPath, "utf8"));
   assert.equal(mcpRaw.mcpServers.playwright.exposure, "deferred");
   assert.equal(mcpRaw.mcpServers["legacy-direct"].exposure, "direct");
+
+  // Verify byte-stable systemPromptOptions.sections across mid-session state transitions
+  const prefixBridge = Object.assign(new EventEmitter(), {
+    workspaceDir: root,
+    dataDir: path.join(root, "prefix-data"),
+    planMode: false,
+    permissionMode: "autonomous",
+    computerUseEnabled: true,
+    savedToolsBeforePlan: null,
+    sessionAllowedTools: new Set<string>(),
+  });
+  const memPaths = getMemoryPaths(prefixBridge as any);
+  await fs.mkdir(path.dirname(memPaths.globalPath), { recursive: true });
+  await fs.mkdir(path.dirname(memPaths.projectPath), { recursive: true });
+  await fs.writeFile(memPaths.projectPath, "Regra inicial congelada\n", "utf8");
+
+  const prefixHandlers: Record<string, Array<(...args: any[]) => Promise<any>>> = {};
+  const collectApi = {
+    on: (name: string, fn: any) => { (prefixHandlers[name] ??= []).push(fn); },
+    registerTool: () => {},
+    registerCommand: () => {},
+    appendEntry: () => {},
+  };
+  let executorSpec: string | null = null;
+  createClaudeToolsExtension(prefixBridge as any)(collectApi as any);
+  createPlanAndPermissionsExtension(prefixBridge as any)(collectApi as any);
+  createPlannedExecutorExtension(prefixBridge as any, () => ({ modelRuntime: {} as any, executorModel: executorSpec }))(collectApi as any);
+
+  for (const h of prefixHandlers.session_start ?? []) await h({}, { sessionManager: { getBranch: () => [] } });
+  const runBeforeTurn = async (sections: Record<string, string>) => {
+    const msgs: any[] = [];
+    for (const h of prefixHandlers.before_agent_start ?? []) {
+      const res = await h({ systemPromptOptions: { sections } }, {});
+      if (res?.message) msgs.push(res.message);
+    }
+    return msgs;
+  };
+
+  const baseSections: Record<string, string> = {};
+  const turn1Msgs = await runBeforeTurn(baseSections);
+  const frozenSnapshot = JSON.stringify(baseSections);
+  assert.equal(turn1Msgs.length, 0);
+
+  prefixBridge.planMode = true;
+  executorSpec = "openai/gpt-4o-mini";
+  await fs.writeFile(memPaths.projectPath, "Regra inicial congelada\nRegra adicionada no turno 2\n", "utf8");
+  const turn2Sections: Record<string, string> = { ...baseSections };
+  const turn2Msgs = await runBeforeTurn(turn2Sections);
+  assert.equal(JSON.stringify(turn2Sections), frozenSnapshot, "sections must stay byte-identical across turns");
+  assert.equal(turn2Msgs.length, 3);
+  assert(turn2Msgs.every((m) => m.customType === "system-reminder" && m.display === false && String(m.content).includes("<system-reminder>")));
+
+  prefixBridge.planMode = false;
+  executorSpec = null;
+  const turn3Sections: Record<string, string> = { ...baseSections };
+  const turn3Msgs = await runBeforeTurn(turn3Sections);
+  assert.equal(JSON.stringify(turn3Sections), frozenSnapshot);
+  assert.equal(turn3Msgs.length, 2);
+
   console.log("[PASS] Métricas, repetição, saídas longas e proteção do Plan Mode com ferramentas estáveis");
 } finally { await fs.rm(root,{recursive:true,force:true}); }

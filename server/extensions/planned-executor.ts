@@ -126,13 +126,28 @@ export async function executeMechanicalPlan(plan: Plan, deps: PlanRunDeps): Prom
 
 export function createPlannedExecutorExtension(bridge: HarnessBridge, getRuntime: () => { modelRuntime: ModelRuntime; executorModel: string | null }): ExtensionFactory {
   return pi => {
-    pi.on("before_agent_start", async (event) => {
-      const executor = getRuntime().executorModel;
-      if (executor) {
-        event.systemPromptOptions.sections["anamnesis_executor"] = `O usuário selecionou ${executor} como executor para planos mecânicos. Use execute_mechanical_plan quando a delegação for apropriada; preserve o julgamento, inspecione o diff e os resultados e escale falhas para a sessão principal. Arquivos declarados serão enviados ao provedor do executor.`;
-      } else {
-        delete event.systemPromptOptions.sections["anamnesis_executor"];
+    let lastAnnouncedExecutor: string | null = null;
+
+    pi.on("session_start", async () => {
+      lastAnnouncedExecutor = null;
+    });
+
+    pi.on("before_agent_start", async () => {
+      const executor = getRuntime().executorModel ?? null;
+      if (executor === lastAnnouncedExecutor) {
+        return undefined;
       }
+      lastAnnouncedExecutor = executor;
+      const content = executor
+        ? `<system-reminder>\nO usuário selecionou ${executor} como executor para planos mecânicos. Use execute_mechanical_plan quando a delegação for apropriada; preserve o julgamento, inspecione o diff e os resultados e escale falhas para a sessão principal. Arquivos declarados serão enviados ao provedor do executor.\n</system-reminder>`
+        : "<system-reminder>\nModelo executor mecânico desativado pelo usuário.\n</system-reminder>";
+      return {
+        message: {
+          customType: "system-reminder",
+          content,
+          display: false,
+        },
+      };
     });
     pi.registerTool({
       name:"execute_mechanical_plan", label:"Executar plano com modelo executor",

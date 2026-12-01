@@ -20,3 +20,14 @@ This document records the incremental changes introduced in **Anamnesis 1.3** to
   - `src/components/LeftSidebar.tsx` renders a cache-hit badge, an amber alert when `unexpectedCacheBreaks > 0`, and the latest 10 per-request cache read/write entries under **Sessões → Uso de tokens da sessão**.
 - **Verification:** `server/token-economy-test.ts` verifies `initial`, `model_change`, `thinking_change`, `compaction`, `batch_prune`, and `unexpected_prefix_miss` detection.
 
+## 3. Byte-Stable System Prefix & Append-Only `<system-reminder>` Injection
+
+- **Problem:** In `@earendil-works/pi-ai`, providers without mid-conversation system message support (`supportsMidConvoSystemMessages === false`) fold any update to `systemPromptOptions.sections` back into the leading system block (`collapseSystemMessages()`). Mutating `anamnesis_memory`, `anamnesis_plan_mode`, or `anamnesis_executor` during a session therefore invalidates the entire prompt cache.
+- **Change:**
+  - `server/extensions/claude-tools.ts` freezes `anamnesis_harness` and the initial `MEMORY.md` snapshot (`anamnesis_memory`) once at `session_start`; any mid-session edits to `MEMORY.md` are emitted once via `BeforeAgentStartEventResult.message` (`customType: "system-reminder"`, `display: false`).
+  - `server/extensions/plan-and-permissions.ts` stops mutating `systemPromptOptions.sections["anamnesis_plan_mode"]` and emits `<system-reminder>` messages at the conversation tail when Plan Mode is active or transitions back off.
+  - `server/extensions/planned-executor.ts` stops mutating `systemPromptOptions.sections["anamnesis_executor"]` and emits `<system-reminder>` messages only when the selected `executorModel` changes mid-session.
+  - `src/components/LeftSidebar.tsx` documents the cache-safe frozen snapshot behavior under **Memória → Memória Persistente**.
+- **Verification:** `server/token-economy-test.ts` proves `systemPromptOptions.sections` remains 100% byte-identical across turns while toggling Plan Mode, changing executor, and editing `MEMORY.md` on disk.
+
+

@@ -86,7 +86,10 @@ export function createPlanAndPermissionsExtension(
       activatePlanMode(enabled);
     };
 
+    let wasPlanModeLastTurn = false;
+
     pi.on("session_start", async (_event, ctx) => {
+      wasPlanModeLastTurn = false;
       bridge.on("request:plan_mode", onRequestPlanMode);
       const entries = ctx.sessionManager.getBranch();
       for (let i = entries.length - 1; i >= 0; i--) {
@@ -105,16 +108,36 @@ export function createPlanAndPermissionsExtension(
       bridge.off("request:plan_mode", onRequestPlanMode);
     });
 
-    pi.on("before_agent_start", async (event) => {
+    pi.on("before_agent_start", async () => {
+      // Inject dynamic Plan Mode transitions at the message tail so the leading
+      // system prompt remains byte-identical across turns (preserves prefix cache).
       if (bridge.planMode) {
-        event.systemPromptOptions.sections["anamnesis_plan_mode"] = [
-          "MODO PLANEJAMENTO ATIVO (SOMENTE LEITURA).",
-          "Você está em modo de análise e planejamento. Ferramentas de escrita, shell e automação destrutiva estão bloqueadas.",
-          "Investigue o projeto ou a tela com ferramentas de leitura, organize os passos usando todo_write e, quando estiver pronto para executar, chame exit_plan_mode com um resumo claro do plano para aprovação do usuário.",
-        ].join("\n");
-      } else {
-        delete event.systemPromptOptions.sections["anamnesis_plan_mode"];
+        wasPlanModeLastTurn = true;
+        return {
+          message: {
+            customType: "system-reminder",
+            content: [
+              "<system-reminder>",
+              "MODO PLANEJAMENTO ATIVO (SOMENTE LEITURA).",
+              "Você está em modo de análise e planejamento. Ferramentas de escrita, shell e automação destrutiva estão bloqueadas.",
+              "Investigue o projeto ou a tela com ferramentas de leitura, organize os passos usando todo_write e, quando estiver pronto para executar, chame exit_plan_mode com um resumo claro do plano para aprovação do usuário.",
+              "</system-reminder>",
+            ].join("\n"),
+            display: false,
+          },
+        };
       }
+      if (wasPlanModeLastTurn) {
+        wasPlanModeLastTurn = false;
+        return {
+          message: {
+            customType: "system-reminder",
+            content: "<system-reminder>\nModo Planejamento encerrado: ferramentas de execução liberadas nesta sessão.\n</system-reminder>",
+            display: false,
+          },
+        };
+      }
+      return undefined;
     });
 
     pi.registerTool({
