@@ -452,6 +452,7 @@ export function useHarness() {
     newSession: () => send({ type: "new_session" }),
     switchSession: (path: string) => send({ type: "switch_session", path }),
     compactSession: () => send({ type: "compact_session" }),
+    pruneObservations: () => send({ type: "prune_observations" }),
     setWorkspace,
     saveProviders,
     discoverLocalModels,

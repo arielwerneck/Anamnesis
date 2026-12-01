@@ -11,6 +11,7 @@ import {
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
+  Scissors,
   Search,
   Sparkles,
   Wrench,
@@ -42,6 +43,7 @@ interface LeftSidebarProps {
   onNewSession: () => void;
   onSwitchSession: (path: string) => void;
   onCompactSession: () => void;
+  onPruneObservations: () => void;
   onOpenMemoryModal: (tab: "memory" | "skills") => void;
 }
 
@@ -69,6 +71,7 @@ export function LeftSidebar({
   onNewSession,
   onSwitchSession,
   onCompactSession,
+  onPruneObservations,
   onOpenMemoryModal,
 }: LeftSidebarProps) {
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.innerWidth < 1024);
@@ -222,7 +225,7 @@ export function LeftSidebar({
                   style={{ width: `${Math.min(100, Math.max(2, pct))}%` }}
                 />
               </div>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="tabular-nums text-[11px] text-muted">
                   {state.contextUsage.percent !== null ? `${state.contextUsage.percent.toFixed(1)}% usado` : "Pronto"}
                 </span>
@@ -234,6 +237,22 @@ export function LeftSidebar({
                 >
                   <Minimize2 className="h-3 w-3" />
                   Compactar
+                </button>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-divider pt-2">
+                <span className="tabular-nums text-[10px] text-muted">
+                  Mascaradas: {state.contextUsage.observationMasking?.maskedEntries ?? 0} · Elegíveis:{" "}
+                  {state.contextUsage.observationMasking?.prunableEntries ?? 0}
+                </span>
+                <button
+                  type="button"
+                  onClick={onPruneObservations}
+                  disabled={state.isStreaming || !(state.contextUsage.observationMasking?.prunableEntries)}
+                  title="Mascara em lote toolResults antigos via context_edit (>80k chars ou ≥3 screenshots), preservando os 6 resultados recentes"
+                  className="inline-flex shrink-0 items-center gap-1 rounded border border-divider bg-elevated px-2 py-0.5 text-[10px] font-medium text-secondary hover:bg-surface-hover disabled:opacity-50"
+                >
+                  <Scissors className="h-3 w-3" />
+                  Podar antigas
                 </button>
               </div>
             </div>

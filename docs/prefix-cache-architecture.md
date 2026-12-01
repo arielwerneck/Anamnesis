@@ -38,5 +38,15 @@ This document records the incremental changes introduced in **Anamnesis 1.3** to
   - `src/components/LeftSidebar.tsx` displays the active tool ratio and sliding-window anti-loop status banner under the **Tools** tab.
 - **Verification:** `server/token-economy-test.ts` validates consecutive streaks, 2-step and 3-step alternating cycles, 5-in-12 window frequency, and window reset across `write`.
 
+## 5. Hysteresis Batch Observation & Screenshot Masking (`context_edit`)
+
+- **Problem:** Deleting one old tool result on every turn causes a rolling prefix shift that misses provider prompt cache on every request. Leaving all huge read outputs and screenshots indefinitely fills the context window instead.
+- **Change:**
+  - `server/extensions/observation-masking.ts` implements append-only `context_edit` batch planning protecting the most recent `PROTECT_RECENT_TOOL_RESULTS` (`6`) tool results.
+  - Automatic pruning only fires at `turn_end` when unmasked older tool results cross batch hysteresis (`>= 80,000` chars / ~20k tokens or `>= 3` old screenshot images), masking the entire older batch in a single `context_edit` wave and keeping the resulting prefix frozen for subsequent turns.
+  - `server/core/harness-service.ts`, `server/index.ts`, `shared/protocol.ts`, and `src/components/LeftSidebar.tsx` expose hysteresis counters (`Mascaradas` / `Elegíveis`) and a manual **Podar antigas** action under **Sessões → Janela de Contexto**.
+- **Verification:** `server/token-economy-test.ts` verifies no-op below threshold, single-batch masking across `>= 80,000` chars or `>= 3` old screenshots while keeping the 6 latest results intact, and zero duplicate edits once already masked.
+
+
 
 

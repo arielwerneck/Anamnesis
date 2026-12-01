@@ -357,6 +357,9 @@ async function main() {
           case "compact_session":
             await harness.compactSession();
             break;
+          case "prune_observations":
+            await harness.pruneOldObservations();
+            break;
         }
       } catch (err) {
         sendToSocket(ws, {

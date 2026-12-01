@@ -38,6 +38,7 @@ import { createMultiAgentExtension, type MultiAgentRuntimeContext } from "../ext
 import { createPlanAndPermissionsExtension } from "../extensions/plan-and-permissions.js";
 import { createPlannedExecutorExtension } from "../extensions/planned-executor.js";
 import { HarnessBridge } from "../extensions/shared-state.js";
+import { analyzeAndPlanObservationMasking, createObservationMaskingExtension } from "../extensions/observation-masking.js";
 import { createTokenEconomyExtension } from "../extensions/token-economy.js";
 import { collectTokenUsage } from "./token-usage.js";
 import { type CloudProviderId, ConfigStore } from "./config-store.js";
@@ -377,6 +378,7 @@ export class HarnessService {
         createClaudeToolsExtension(this.bridge),
         createFileTrackerExtension(this.bridge),
         createTokenEconomyExtension(this.dataDir),
+        createObservationMaskingExtension(),
         createMcpExtension({ logPath: path.join(this.agentDir, "mcp.log") }),
         createToolSearchExtension(),
       ],
@@ -458,6 +460,7 @@ export class HarnessService {
 
     if (type === "turn_end") {
       this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
+      this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
     }
 
     if (type === "agent_end" || type === "agent_settled") {
@@ -672,10 +675,17 @@ export class HarnessService {
   getContextUsageInfo(): ContextUsageInfo {
     const model = this.session?.model;
     const usage = this.session?.getContextUsage?.();
+    const observationMasking = this.session
+      ? analyzeAndPlanObservationMasking(
+          this.session.sessionManager.buildSessionProjection().entries,
+          this.session.sessionManager.getBranch(),
+        ).stats
+      : undefined;
     return {
       tokens: usage?.tokens ?? null,
       contextWindow: usage?.contextWindow ?? model?.contextWindow ?? 0,
       percent: usage?.percent ?? null,
+      observationMasking,
     };
   }
 
@@ -897,6 +907,36 @@ export class HarnessService {
     this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
     this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
     this.pushSystemMessage("info", "Contexto compactado", "O histórico foi resumido para liberar janela de contexto.");
+  }
+
+  async pruneOldObservations(): Promise<void> {
+    if (this.isStreaming || this.session.isStreaming) {
+      throw new Error("Aguarde a resposta atual terminar antes de podar observações antigas.");
+    }
+    const { drafts } = analyzeAndPlanObservationMasking(
+      this.session.sessionManager.buildSessionProjection().entries,
+      this.session.sessionManager.getBranch(),
+      { force: true },
+    );
+    if (drafts.length === 0) {
+      this.broadcast({
+        type: "ui:notify",
+        level: "info",
+        message: "Nenhuma observação antiga elegível fora da janela protegida (6 resultados recentes).",
+      });
+      return;
+    }
+    for (const draft of drafts) {
+      this.session.sessionManager.appendContextEdit(draft.targetId, draft.replacement);
+    }
+    (this.session as unknown as { _refreshFinalizedContext?: () => void })._refreshFinalizedContext?.();
+    this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
+    this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
+    this.broadcast({
+      type: "ui:notify",
+      level: "info",
+      message: `${drafts.length} observação(ões) antiga(s) mascarada(s) em lote (context_edit).`,
+    });
   }
 
   async updateProvidersConfig(payload: {

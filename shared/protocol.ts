@@ -226,10 +226,19 @@ export interface SessionSummaryInfo {
   isActive: boolean;
 }
 
+export interface ObservationMaskingStats {
+  maskedEntries: number;
+  prunableEntries: number;
+  prunableChars: number;
+  prunableImages: number;
+  thresholdChars: number;
+}
+
 export interface ContextUsageInfo {
   tokens: number | null;
   contextWindow: number;
   percent: number | null;
+  observationMasking?: ObservationMaskingStats;
 }
 
 export type CacheRebuildReason =
@@ -329,7 +338,8 @@ export type ClientMessage =
   | { type: "cua_click_element"; elementId: number; button?: "left" | "right" | "double" }
   | { type: "new_session" }
   | { type: "switch_session"; path: string }
-  | { type: "compact_session" };
+  | { type: "compact_session" }
+  | { type: "prune_observations" };
 
 export type ServerEvent =
   | { type: "state:init"; state: HarnessStateSnapshot }

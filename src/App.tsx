@@ -37,6 +37,7 @@ export function App() {
     newSession,
     switchSession,
     compactSession,
+    pruneObservations,
     setWorkspace,
     saveProviders,
     discoverLocalModels,
@@ -88,6 +89,7 @@ export function App() {
           onNewSession={newSession}
           onSwitchSession={switchSession}
           onCompactSession={compactSession}
+          onPruneObservations={pruneObservations}
           onOpenMemoryModal={(tab) => setMemoryModalTab(tab)}
         />
 

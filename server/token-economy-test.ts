@@ -8,6 +8,12 @@ import { createPlanAndPermissionsExtension } from "./extensions/plan-and-permiss
 import { createPlannedExecutorExtension } from "./extensions/planned-executor.js";
 import { collectTokenUsage } from "./core/token-usage.js";
 import { ConfigStore } from "./core/config-store.js";
+import {
+  analyzeAndPlanObservationMasking,
+  BATCH_CLEAR_AT_LEAST_CHARS,
+  MASK_PREFIX,
+  PROTECT_RECENT_TOOL_RESULTS,
+} from "./extensions/observation-masking.js";
 import { canonicalJson, createTokenEconomyExtension, detectReadOnlyLoop } from "./extensions/token-economy.js";
 
 const u = collectTokenUsage([
@@ -178,6 +184,60 @@ try {
   const turn3Msgs = await runBeforeTurn(turn3Sections);
   assert.equal(JSON.stringify(turn3Sections), frozenSnapshot);
   assert.equal(turn3Msgs.length, 2);
+
+  // Batch observation masking with hysteresis (protects newest 6 toolResults)
+  const makeToolEntry = (id: string, chars: number, withImage = false) => ({
+    sourceEntry: { id, type: "message" },
+    messages: [
+      {
+        role: "toolResult",
+        toolName: withImage ? "pc_screenshot" : "read",
+        content: [
+          { type: "text", text: "linha\n".repeat(Math.ceil(chars / 6)).slice(0, chars) },
+          ...(withImage ? [{ type: "image", data: "AAAA", mimeType: "image/jpeg" }] : []),
+        ],
+      },
+    ],
+  });
+
+  // Below hysteresis threshold (2 * 10k chars + 6 recent = 20k prunable < 80k)
+  const smallProjected = [
+    makeToolEntry("e1", 10_000),
+    makeToolEntry("e2", 10_000),
+    ...Array.from({ length: PROTECT_RECENT_TOOL_RESULTS }, (_, i) => makeToolEntry(`r${i}`, 25_000)),
+  ];
+  const below = analyzeAndPlanObservationMasking(smallProjected, []);
+  assert.equal(below.stats.prunableEntries, 2);
+  assert.equal(below.drafts.length, 0, "must not prune every turn below batch threshold");
+
+  // Above char threshold (>= 80k chars across old entries)
+  const largeProjected = [
+    makeToolEntry("e1", 45_000),
+    makeToolEntry("e2", Math.max(40_000, BATCH_CLEAR_AT_LEAST_CHARS - 40_000)),
+    ...Array.from({ length: PROTECT_RECENT_TOOL_RESULTS }, (_, i) => makeToolEntry(`r${i}`, 25_000)),
+  ];
+  const batchText = analyzeAndPlanObservationMasking(largeProjected, []);
+  assert.deepEqual(batchText.drafts.map((d) => d.targetId), ["e1", "e2"]);
+  assert(batchText.drafts[0].replacement.content[0].text.startsWith(MASK_PREFIX));
+
+  // Once applied via context_edit entries on the branch, re-running produces 0 drafts
+  const afterEdit = analyzeAndPlanObservationMasking(
+    largeProjected,
+    batchText.drafts.map((d) => ({ type: "context_edit", targetId: d.targetId })),
+  );
+  assert.equal(afterEdit.stats.maskedEntries, 2);
+  assert.equal(afterEdit.stats.prunableEntries, 0);
+  assert.equal(afterEdit.drafts.length, 0);
+
+  // Above image threshold (>= 3 old screenshots)
+  const imageProjected = [
+    makeToolEntry("img1", 200, true),
+    makeToolEntry("img2", 200, true),
+    makeToolEntry("img3", 200, true),
+    ...Array.from({ length: PROTECT_RECENT_TOOL_RESULTS }, (_, i) => makeToolEntry(`ri${i}`, 200, true)),
+  ];
+  const batchImg = analyzeAndPlanObservationMasking(imageProjected, []);
+  assert.deepEqual(batchImg.drafts.map((d) => d.targetId), ["img1", "img2", "img3"]);
 
   console.log("[PASS] Métricas, repetição, saídas longas e proteção do Plan Mode com ferramentas estáveis");
 } finally { await fs.rm(root,{recursive:true,force:true}); }
