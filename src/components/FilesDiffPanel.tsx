@@ -19,7 +19,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
   const [selectedDiff, setSelectedDiff] = useState<string | null>(null);
   const [currentDir, setCurrentDir] = useState("");
   const [entries, setEntries] = useState<WorkspaceEntry[]>([]);
-  const [previewFile, setPreviewFile] = useState<{ path: string; content: string } | null>(null);
+  const [previewFile, setPreviewFile] = useState<{ path: string; content: string; truncated: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadDir = async (subPath: string) => {
@@ -41,7 +41,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
       const res = await fetch(`/api/file?path=${encodeURIComponent(relPath)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao ler arquivo");
-      setPreviewFile({ path: data.path, content: data.content });
+      setPreviewFile({ path: data.path, content: data.content, truncated: data.truncated });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao ler arquivo");
     }
@@ -190,6 +190,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                     Fechar arquivo
                   </button>
                 </div>
+                {previewFile.truncated && <p className="text-xs text-muted">Prévia limitada aos primeiros 120 KB.</p>}
                 <pre className="max-h-[480px] overflow-auto rounded border border-divider bg-canvas p-2.5 font-mono text-[11px] text-foreground">
                   {previewFile.content}
                 </pre>

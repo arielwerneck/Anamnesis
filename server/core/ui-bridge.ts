@@ -36,9 +36,10 @@ export class PendingDialogRegistry {
         opts?.signal?.removeEventListener("abort", onAbort);
         this.pending.delete(request.id);
         if (this.activeRequest?.id === request.id) {
-          this.activeRequest = null;
+          this.activeRequest = this.pending.values().next().value?.request ?? null;
+          emit({ type: "ui:dialog_cleared", id: request.id });
+          if (this.activeRequest) emit({ type: "ui:dialog_request", request: this.activeRequest });
         }
-        emit({ type: "ui:dialog_cleared", id: request.id });
       };
 
       const onAbort = () => {
@@ -64,14 +65,16 @@ export class PendingDialogRegistry {
         cleanup,
       });
 
-      this.activeRequest = request;
-      emit({ type: "ui:dialog_request", request });
+      if (!this.activeRequest) {
+        this.activeRequest = request;
+        emit({ type: "ui:dialog_request", request });
+      }
     });
   }
 
   respond(id: string, payload: { confirmed?: boolean; value?: string; cancelled?: boolean }): boolean {
     const entry = this.pending.get(id);
-    if (!entry) return false;
+    if (!entry || this.activeRequest?.id !== id) return false;
     entry.resolve(payload);
     return true;
   }

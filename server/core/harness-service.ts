@@ -1078,12 +1078,18 @@ export class HarnessService {
     return { name: slug, description, content: content.trim(), path: skillFile };
   }
 
-  async listWorkspaceFiles(subPath = ""): Promise<Array<{ name: string; path: string; isDirectory: boolean; size: number }>> {
-    const base = path.resolve(this.bridge.workspaceDir);
-    const target = path.resolve(base, subPath);
-    if (!target.startsWith(base)) {
+  private async resolveExplorerPath(relativePath: string) {
+    const base = await fs.realpath(this.bridge.workspaceDir);
+    const target = await fs.realpath(path.resolve(base, relativePath));
+    const relative = path.relative(base, target);
+    if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
       throw new Error("Acesso fora do workspace não permitido.");
     }
+    return { base, target };
+  }
+
+  async listWorkspaceFiles(subPath = ""): Promise<Array<{ name: string; path: string; isDirectory: boolean; size: number }>> {
+    const { base, target } = await this.resolveExplorerPath(subPath);
     const entries = await fs.readdir(target, { withFileTypes: true });
     const ignored = new Set(["node_modules", ".git", "dist"]);
     const results: Array<{ name: string; path: string; isDirectory: boolean; size: number }> = [];
@@ -1095,7 +1101,7 @@ export class HarnessService {
       let size = 0;
       if (!entry.isDirectory()) {
         try {
-          size = (await fs.stat(full)).size;
+          size = (await fs.lstat(full)).size;
         } catch {
           size = 0;
         }
@@ -1112,18 +1118,18 @@ export class HarnessService {
   }
 
   async readWorkspaceFile(relPath: string): Promise<{ path: string; content: string; truncated: boolean }> {
-    const base = path.resolve(this.bridge.workspaceDir);
-    const target = path.resolve(base, relPath);
-    if (!target.startsWith(base)) {
-      throw new Error("Acesso fora do workspace não permitido.");
+    const { target } = await this.resolveExplorerPath(relPath);
+    const handle = await fs.open(target, "r");
+    try {
+      const limit = 120_000;
+      const buffer = Buffer.alloc(limit + 1);
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+      const truncated = bytesRead > limit;
+      const content = new TextDecoder().decode(buffer.subarray(0, Math.min(bytesRead, limit)), { stream: truncated });
+      return { path: relPath, content, truncated };
+    } finally {
+      await handle.close();
     }
-    const raw = await fs.readFile(target, "utf8");
-    const limit = 120_000;
-    return {
-      path: relPath,
-      content: raw.length > limit ? raw.slice(0, limit) : raw,
-      truncated: raw.length > limit,
-    };
   }
 
   async dispose(): Promise<void> {
