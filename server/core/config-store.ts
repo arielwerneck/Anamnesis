@@ -46,6 +46,16 @@ export function maskSecret(secret: string | undefined): string | undefined {
   return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
 }
 
+function normalizeMcpServers(list: unknown): McpServerSetting[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item): item is McpServerSetting => Boolean(item && typeof item === "object" && typeof (item as McpServerSetting).name === "string"))
+    .map((srv) => ({
+      ...srv,
+      exposure: srv.exposure === "direct" ? "direct" : "deferred",
+    }));
+}
+
 // DPAPI binds encrypted credentials to the current Windows account.
 async function transformSecrets(value: string, decrypt: boolean): Promise<string> {
   if (process.platform !== "win32") throw new Error("O armazenamento de credenciais requer Windows DPAPI.");
@@ -124,7 +134,7 @@ export class ConfigStore {
       appearance: validAppearance(parsed.appearance) ? parsed.appearance : defaultAppearance,
       apiKeys: { ...keys },
       customModels: Array.isArray(parsed.customModels) ? parsed.customModels : [],
-      mcpServers: Array.isArray(parsed.mcpServers) ? parsed.mcpServers : [],
+      mcpServers: normalizeMcpServers(parsed.mcpServers),
     };
     delete (this.config as StoredConfig & { protectedApiKeys?: string }).protectedApiKeys;
     if (parsed.apiKeys && Object.keys(parsed.apiKeys).length) await this.save();
@@ -141,6 +151,7 @@ export class ConfigStore {
       ...this.config,
       ...patch,
       apiKeys: patch.apiKeys ? { ...patch.apiKeys } : this.config.apiKeys,
+      mcpServers: patch.mcpServers !== undefined ? normalizeMcpServers(patch.mcpServers) : this.config.mcpServers,
     };
     await this.save();
     if (patch.mcpServers !== undefined) {
@@ -166,7 +177,7 @@ export class ConfigStore {
       if (!srv.name.trim()) continue;
       const entry: Record<string, unknown> = {
         enabled: srv.enabled,
-        exposure: "direct",
+        exposure: srv.exposure === "direct" ? "direct" : "deferred",
       };
       if (srv.command) {
         entry.command = srv.command;

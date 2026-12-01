@@ -1,7 +1,7 @@
 import { defaultAppearance, fonts, type Appearance } from "@shared/appearance";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Cloud, Cpu, Plus, RefreshCw, Server, Trash2, X } from "lucide-react";
-import type { LocalModelDefinition, McpServerSetting, ProviderSettings } from "@shared/protocol";
+import type { LocalModelDefinition, McpExposureMode, McpServerSetting, ProviderSettings } from "@shared/protocol";
 
 interface SettingsModalProps {
   settings: ProviderSettings;
@@ -58,6 +58,7 @@ export function SettingsModal({ settings, onPreview, fontError, onClose, onSave,
   const [newMcpCommand, setNewMcpCommand] = useState("");
   const [newMcpArgs, setNewMcpArgs] = useState("");
   const [newMcpUrl, setNewMcpUrl] = useState("");
+  const [newMcpExposure, setNewMcpExposure] = useState<McpExposureMode>("deferred");
 
   const [discovering, setDiscovering] = useState<"ollama" | "lmstudio" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -107,6 +108,7 @@ export function SettingsModal({ settings, onPreview, fontError, onClose, onSave,
     const next: McpServerSetting = {
       name,
       enabled: true,
+      exposure: newMcpExposure,
       ...(newMcpCommand.trim()
         ? {
             command: newMcpCommand.trim(),
@@ -122,6 +124,7 @@ export function SettingsModal({ settings, onPreview, fontError, onClose, onSave,
     setNewMcpCommand("");
     setNewMcpArgs("");
     setNewMcpUrl("");
+    setNewMcpExposure("deferred");
   };
 
   const handleSave = async () => {
@@ -409,7 +412,7 @@ export function SettingsModal({ settings, onPreview, fontError, onClose, onSave,
 
           {tab === "mcp" && (
             <div className="space-y-3">
-              <div className="rounded-md border border-divider bg-elevated p-3 space-y-2">
+              <div className="rounded-md border border-divider bg-elevated p-3 space-y-2.5">
                 <div className="text-xs font-semibold text-foreground">Registrar Servidor MCP (stdio ou HTTP)</div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
@@ -441,51 +444,97 @@ export function SettingsModal({ settings, onPreview, fontError, onClose, onSave,
                     className="rounded border border-divider bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddMcp}
-                  className="inline-flex items-center gap-1 rounded bg-sky-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-sky-500"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Adicionar MCP Server
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-xs text-secondary">
+                    <span>Exposição</span>
+                    <select
+                      aria-label="Modo de exposição MCP"
+                      value={newMcpExposure}
+                      onChange={(e) => setNewMcpExposure(e.target.value as McpExposureMode)}
+                      className="rounded border border-divider bg-canvas px-2 py-1 text-xs text-foreground"
+                    >
+                      <option value="deferred">Diferido via Tool Search (preserva cache)</option>
+                      <option value="direct">Direto no topo do prompt</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAddMcp}
+                    className="inline-flex items-center gap-1 rounded bg-sky-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-sky-500"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Adicionar MCP Server
+                  </button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  O modo diferido mantém esquemas MCP fora da lista fixa de ferramentas e carrega apenas o necessário sob demanda via <code className="font-mono text-secondary">tool_search</code>.
+                </p>
               </div>
 
-              {mcpServers.map((srv) => (
-                <div
-                  key={srv.name}
-                  className="flex items-center justify-between rounded border border-divider bg-elevated px-3 py-2 text-xs"
-                >
-                  <div>
-                    <div className="font-mono font-semibold text-foreground">{srv.name}</div>
-                    <div className="font-mono text-[11px] text-muted">
-                      {srv.command ? `${srv.command} ${(srv.args ?? []).join(" ")}` : srv.url}
+              {mcpServers.map((srv) => {
+                const exposure: McpExposureMode = srv.exposure === "direct" ? "direct" : "deferred";
+                return (
+                  <div
+                    key={srv.name}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-divider bg-elevated px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-foreground">{srv.name}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            exposure === "deferred"
+                              ? "bg-sky-500/15 text-sky-300"
+                              : "bg-amber-500/15 text-amber-200"
+                          }`}
+                        >
+                          {exposure === "deferred" ? "Tool Search" : "Direto"}
+                        </span>
+                      </div>
+                      <div className="truncate font-mono text-[11px] text-muted">
+                        {srv.command ? `${srv.command} ${(srv.args ?? []).join(" ")}` : srv.url}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        aria-label={`Exposição MCP de ${srv.name}`}
+                        value={exposure}
+                        onChange={(e) => {
+                          const nextExposure = e.target.value as McpExposureMode;
+                          setMcpServers((prev) =>
+                            prev.map((s) => (s.name === srv.name ? { ...s, exposure: nextExposure } : s)),
+                          );
+                        }}
+                        className="rounded border border-divider bg-canvas px-2 py-0.5 text-[11px] text-foreground"
+                      >
+                        <option value="deferred">Tool Search</option>
+                        <option value="direct">Direto</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMcpServers((prev) =>
+                            prev.map((s) => (s.name === srv.name ? { ...s, enabled: !s.enabled } : s)),
+                          )
+                        }
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                          srv.enabled ? "bg-emerald-500/15 text-emerald-300" : "bg-surface-hover text-muted"
+                        }`}
+                      >
+                        {srv.enabled ? "Ativo" : "Inativo"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMcpServers((prev) => prev.filter((s) => s.name !== srv.name))}
+                        className="rounded p-1 text-muted hover:text-rose-300"
+                        title={`Remover ${srv.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMcpServers((prev) =>
-                          prev.map((s) => (s.name === srv.name ? { ...s, enabled: !s.enabled } : s)),
-                        )
-                      }
-                      className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                        srv.enabled ? "bg-emerald-500/15 text-emerald-300" : "bg-surface-hover text-muted"
-                      }`}
-                    >
-                      {srv.enabled ? "Ativo" : "Inativo"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMcpServers((prev) => prev.filter((s) => s.name !== srv.name))}
-                      className="rounded p-1 text-muted hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

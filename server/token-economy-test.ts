@@ -5,6 +5,7 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { createPlanAndPermissionsExtension } from "./extensions/plan-and-permissions.js";
 import { collectTokenUsage } from "./core/token-usage.js";
+import { ConfigStore } from "./core/config-store.js";
 import { canonicalJson, createTokenEconomyExtension } from "./extensions/token-economy.js";
 
 const u = collectTokenUsage([
@@ -51,5 +52,15 @@ try {
   bridge.emit("request:plan_mode", false);
   assert.equal(bridge.planMode, false);
   assert.equal(await planHandlers.tool_call({toolName:"write",input:{path:"teste.txt",content:"x"}}, {}), undefined);
+  const store = new ConfigStore(path.join(root, "mcp-data"), path.join(root, "mcp-agent"), root);
+  await store.update({
+    mcpServers: [
+      { name: "playwright", enabled: true, command: "npx.cmd", args: ["-y", "@playwright/mcp"] },
+      { name: "legacy-direct", enabled: true, exposure: "direct", url: "http://localhost:9000/mcp" },
+    ],
+  });
+  const mcpRaw = JSON.parse(await fs.readFile(store.mcpPath, "utf8"));
+  assert.equal(mcpRaw.mcpServers.playwright.exposure, "deferred");
+  assert.equal(mcpRaw.mcpServers["legacy-direct"].exposure, "direct");
   console.log("[PASS] Métricas, repetição, saídas longas e proteção do Plan Mode com ferramentas estáveis");
 } finally { await fs.rm(root,{recursive:true,force:true}); }

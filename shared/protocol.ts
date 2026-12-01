@@ -116,9 +116,12 @@ export interface LocalModelDefinition {
   maxTokens?: number;
 }
 
+export type McpExposureMode = "deferred" | "direct";
+
 export interface McpServerSetting {
   name: string;
   enabled: boolean;
+  exposure?: McpExposureMode;
   command?: string;
   args?: string[];
   url?: string;
