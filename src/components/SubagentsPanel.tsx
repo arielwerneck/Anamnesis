@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Loader2,
   Square,
   Wrench,
@@ -53,6 +54,12 @@ function SubagentCard({
               <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
                 {ROLE_LABELS[agent.role]}
               </span>
+              {agent.status === "queued" && (
+                <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                  <Clock className="h-3 w-3" />
+                  Aguardando cache
+                </span>
+              )}
               {agent.status === "running" && (
                 <span className="inline-flex items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -95,6 +102,11 @@ function SubagentCard({
       </div>
 
       <p className="mt-2 line-clamp-2 text-[11px] text-secondary">{agent.task}</p>
+      {agent.status === "queued" && agent.warmupNote && (
+        <p className="mt-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+          {agent.warmupNote}
+        </p>
+      )}
 
       {expanded && (
         <div className="mt-2.5 space-y-2 border-t border-divider pt-2.5">
@@ -139,15 +151,21 @@ export function SubagentsPanel({ subagents, onAbortSubagent }: SubagentsPanelPro
   return (
     <div className="flex h-full flex-col overflow-y-auto p-3">
       {subagents.length === 0 ? (
-        <div className="rounded-md border border-dashed border-divider p-4 text-xs leading-relaxed text-muted">
-          <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-foreground">
+        <div className="space-y-2.5 rounded-md border border-dashed border-divider p-4 text-xs leading-relaxed text-muted">
+          <div className="flex items-center gap-1.5 font-semibold text-foreground">
             <Bot className="h-4 w-4 text-sky-400" />
             Orquestração Multi-Agent
           </div>
-          Nenhum subagente foi disparado nesta sessão. Quando o agente principal delegar tarefas via{" "}
-          <code className="font-mono text-secondary">spawn_subagent</code> ou{" "}
-          <code className="font-mono text-secondary">run_subagents_parallel</code>, cada worker aparecerá aqui com
-          progresso ao vivo e controle individual.
+          <p>
+            Nenhum subagente foi disparado nesta sessão. Quando o agente principal delegar tarefas via{" "}
+            <code className="font-mono text-secondary">spawn_subagent</code> ou{" "}
+            <code className="font-mono text-secondary">run_subagents_parallel</code>, cada worker aparecerá aqui com
+            progresso ao vivo e controle individual.
+          </p>
+          <p className="rounded border border-divider bg-canvas px-2.5 py-2 text-[11px] text-secondary">
+            Aquecimento de cache em lote: quando subagentes paralelos compartilham modelo e papel, o líder aquece o
+            prefixo primeiro e os irmãos entram logo em seguida lendo o cache quente.
+          </p>
         </div>
       ) : (
         <div className="space-y-2.5">

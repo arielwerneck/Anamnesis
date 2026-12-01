@@ -47,6 +47,16 @@ This document records the incremental changes introduced in **Anamnesis 1.3** to
   - `server/core/harness-service.ts`, `server/index.ts`, `shared/protocol.ts`, and `src/components/LeftSidebar.tsx` expose hysteresis counters (`Mascaradas` / `Elegíveis`) and a manual **Podar antigas** action under **Sessões → Janela de Contexto**.
 - **Verification:** `server/token-economy-test.ts` verifies no-op below threshold, single-batch masking across `>= 80,000` chars or `>= 3` old screenshots while keeping the 6 latest results intact, and zero duplicate edits once already masked.
 
+## 6. Cache-Warm Staggered Parallel Subagent Fan-Out
+
+- **Problem:** Launching N parallel subagents against the same model and role at `t = 0` causes all N workers to miss the shared prefix cache simultaneously (`N * cache_creation` billing instead of `1 * cache_creation + (N - 1) * cache_read`). Embedding each subagent's unique instance name inside `anamnesis_subagent_role` also diverged their system prompt prefix.
+- **Change:**
+  - `server/extensions/multi-agent.ts` stabilizes `anamnesis_subagent_role` per `SubagentRole` (moving the worker instance name to the initial user prompt) and coordinates parallel fan-out via `runTasksWithPrefixWarmup`, grouped by `${provider}/${id}::${role}`.
+  - Within each shared prefix group, the leader starts immediately while siblings enter `"queued"` (`Aguardando cache`) until the leader produces its first stream event (or a 4500ms timeout/completion), then all siblings launch concurrently against the warm cache. Distinct model/role groups still launch immediately.
+  - `shared/protocol.ts` adds `warmupNote` on `SubagentState`, and `src/components/SubagentsPanel.tsx` displays the queued status badge, warmup note, and cache-warm orchestration summary.
+- **Verification:** `server/subagent-security-test.ts` verifies leader-first staggering for matching prefix groups, immediate start for independent groups, ordered results, and non-blocking timeout fallback.
+
+
 
 
 

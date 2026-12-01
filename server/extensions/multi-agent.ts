@@ -152,10 +152,112 @@ function resolveSubagentModel(
   return byId ?? runtimeCtx.defaultModel;
 }
 
+const DEFAULT_WARMUP_TIMEOUT_MS = 4500;
+
+export async function runTasksWithPrefixWarmup<TInput, TResult>(
+  tasks: readonly TInput[],
+  getGroupKey: (task: TInput) => string,
+  runTask: (
+    task: TInput,
+    index: number,
+    hooks: { onWarmupReady: () => void; waitedForLeader: boolean },
+  ) => Promise<TResult>,
+  opts?: {
+    warmupTimeoutMs?: number;
+    onQueuedFollower?: (task: TInput, index: number, leaderIndex: number) => void;
+    signal?: AbortSignal;
+  },
+): Promise<PromiseSettledResult<TResult>[]> {
+  const results: PromiseSettledResult<TResult>[] = new Array(tasks.length);
+  const groups = new Map<string, number[]>();
+  for (let i = 0; i < tasks.length; i++) {
+    const key = getGroupKey(tasks[i]);
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(i);
+    else groups.set(key, [i]);
+  }
+
+  const timeoutMs = opts?.warmupTimeoutMs ?? DEFAULT_WARMUP_TIMEOUT_MS;
+  const groupPromises = Array.from(groups.values()).map(async (indices) => {
+    if (indices.length === 1) {
+      const idx = indices[0];
+      try {
+        results[idx] = {
+          status: "fulfilled",
+          value: await runTask(tasks[idx], idx, { onWarmupReady: () => {}, waitedForLeader: false }),
+        };
+      } catch (reason) {
+        results[idx] = { status: "rejected", reason };
+      }
+      return;
+    }
+
+    const leaderIdx = indices[0];
+    const followerIndices = indices.slice(1);
+    for (const fIdx of followerIndices) {
+      opts?.onQueuedFollower?.(tasks[fIdx], fIdx, leaderIdx);
+    }
+
+    let resolved = false;
+    let resolveWarmup!: () => void;
+    const warmupPromise = new Promise<void>((resolve) => {
+      resolveWarmup = () => {
+        if (!resolved) {
+          resolved = true;
+          resolve();
+        }
+      };
+    });
+
+    const timer = setTimeout(resolveWarmup, timeoutMs);
+    const onAbort = () => resolveWarmup();
+    if (opts?.signal?.aborted) resolveWarmup();
+    else opts?.signal?.addEventListener("abort", onAbort, { once: true });
+
+    const leaderPromise = runTask(tasks[leaderIdx], leaderIdx, {
+      onWarmupReady: resolveWarmup,
+      waitedForLeader: false,
+    }).then(
+      (value) => {
+        results[leaderIdx] = { status: "fulfilled", value };
+      },
+      (reason) => {
+        results[leaderIdx] = { status: "rejected", reason };
+      },
+    );
+    leaderPromise.finally(resolveWarmup);
+
+    try {
+      await warmupPromise;
+    } finally {
+      clearTimeout(timer);
+      opts?.signal?.removeEventListener("abort", onAbort);
+    }
+
+    await Promise.all([
+      leaderPromise,
+      ...followerIndices.map((fIdx) =>
+        runTask(tasks[fIdx], fIdx, { onWarmupReady: () => {}, waitedForLeader: true }).then(
+          (value) => {
+            results[fIdx] = { status: "fulfilled", value };
+          },
+          (reason) => {
+            results[fIdx] = { status: "rejected", reason };
+          },
+        ),
+      ),
+    ]);
+  });
+
+  await Promise.all(groupPromises);
+  return results;
+}
+
 async function runSingleSubagent(
   bridge: HarnessBridge,
   runtimeCtx: MultiAgentRuntimeContext,
   params: {
+    id?: string;
     name: string;
     role: SubagentRole;
     task: string;
@@ -163,12 +265,22 @@ async function runSingleSubagent(
     thinkingLevel?: "off" | "low" | "medium" | "high";
   },
   parentSignal?: AbortSignal,
+  onWarmupReady?: () => void,
 ): Promise<SubagentState> {
-  const id = crypto.randomUUID();
+  const id = params.id ?? crypto.randomUUID();
   const model = resolveSubagentModel(runtimeCtx, params.model);
   if (!model) {
+    onWarmupReady?.();
     throw new Error("Nenhum modelo com credencial configurada disponível para executar o subagente.");
   }
+
+  let warmupNotified = false;
+  const markWarmupReady = () => {
+    if (!warmupNotified) {
+      warmupNotified = true;
+      onWarmupReady?.();
+    }
+  };
 
   const state: SubagentState = {
     id,
@@ -186,7 +298,8 @@ async function runSingleSubagent(
   const abortController = new AbortController();
   bridge.subagentAbortControllers.set(id, abortController);
   const onParentAbort = () => abortController.abort(new Error("Sessão principal abortada."));
-  parentSignal?.addEventListener("abort", onParentAbort, { once: true });
+  if (parentSignal?.aborted) abortController.abort(new Error("Sessão principal abortada."));
+  else parentSignal?.addEventListener("abort", onParentAbort, { once: true });
 
   let lastEmit = 0;
   const emitThrottled = (force = false) => {
@@ -206,9 +319,11 @@ async function runSingleSubagent(
   try {
     const roleExtension: ExtensionFactory = (subPi) => {
       subPi.on("before_agent_start", async (event) => {
+        // Keep the system prompt identical across same-role siblings so they
+        // share the provider prefix cache; pass instance identity in the task message.
         event.systemPromptOptions.sections["anamnesis_subagent_role"] = [
           ROLE_DESCRIPTIONS[params.role],
-          `Seu nome na equipe é "${params.name}" (papel: ${params.role}).`,
+          `Seu papel na equipe é ${params.role}.`,
           "Não tente criar outros subagentes. Foque exclusivamente na tarefa delegada.",
         ].join("\n");
       });
@@ -272,10 +387,14 @@ async function runSingleSubagent(
     abortController.signal.addEventListener("abort", onAbortSignal, { once: true });
 
     unsubscribe = session.subscribe((event) => {
-      if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+      if (event.type === "message_start" && event.message.role === "assistant") {
+        markWarmupReady();
+      } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+        markWarmupReady();
         state.streamText += event.assistantMessageEvent.delta;
         emitThrottled(false);
       } else if (event.type === "tool_execution_start") {
+        markWarmupReady();
         state.toolCalls.push({
           id: event.toolCallId,
           name: event.toolName,
@@ -297,7 +416,8 @@ async function runSingleSubagent(
       throw new Error("Subagente abortado antes de iniciar.");
     }
 
-    await session.prompt(params.task, { expandPromptTemplates: false });
+    const promptTask = `Identificador na equipe: "${params.name}" (papel: ${params.role}).\n\n${params.task}`;
+    await session.prompt(promptTask, { expandPromptTemplates: false });
     const finalText = session.getLastAssistantText() || state.streamText || "(sem resposta textual)";
 
     state.status = abortController.signal.aborted ? "aborted" : "completed";
@@ -313,6 +433,7 @@ async function runSingleSubagent(
     emitThrottled(true);
     return state;
   } finally {
+    markWarmupReady();
     parentSignal?.removeEventListener("abort", onParentAbort);
     bridge.subagentAbortControllers.delete(id);
     unsubscribe?.();
@@ -398,8 +519,35 @@ export function createMultiAgentExtension(
       }),
       async execute(_toolCallId, params, signal) {
         const ctx = getRuntimeContext();
-        const settled = await Promise.allSettled(
-          params.tasks.map((t) => runSingleSubagent(bridge, ctx, t, signal)),
+        const taskIds = params.tasks.map(() => crypto.randomUUID());
+        const settled = await runTasksWithPrefixWarmup(
+          params.tasks,
+          (t) => {
+            const m = resolveSubagentModel(ctx, t.model);
+            const modelKey = m ? `${m.provider}/${m.id}` : "unresolved";
+            return `${modelKey}::${t.role}`;
+          },
+          (t, index, hooks) =>
+            runSingleSubagent(bridge, ctx, { ...t, id: taskIds[index] }, signal, hooks.onWarmupReady),
+          {
+            warmupTimeoutMs: DEFAULT_WARMUP_TIMEOUT_MS,
+            signal,
+            onQueuedFollower: (t, index, leaderIndex) => {
+              const m = resolveSubagentModel(ctx, t.model);
+              bridge.upsertSubagent({
+                id: taskIds[index],
+                name: t.name,
+                role: t.role,
+                task: t.task,
+                model: m ? `${m.provider}/${m.id}` : t.model || "default",
+                status: "queued",
+                warmupNote: `Aguardando aquecimento de cache de "${params.tasks[leaderIndex].name}"`,
+                startedAt: Date.now(),
+                streamText: "",
+                toolCalls: [],
+              });
+            },
+          },
         );
 
         const sections: string[] = [];

@@ -84,6 +84,7 @@ export interface SubagentState {
   task: string;
   model: string;
   status: "queued" | "running" | "completed" | "error" | "aborted";
+  warmupNote?: string;
   startedAt: number;
   endedAt?: number;
   streamText: string;
