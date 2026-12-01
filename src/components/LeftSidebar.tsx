@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -15,7 +16,22 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
-import type { HarnessStateSnapshot, SkillRecord, TodoItem, ToolCatalogItem } from "@shared/protocol";
+import type {
+  CacheRebuildReason,
+  HarnessStateSnapshot,
+  SkillRecord,
+  TodoItem,
+  ToolCatalogItem,
+} from "@shared/protocol";
+
+const REBUILD_REASON_LABELS: Record<CacheRebuildReason, string> = {
+  initial: "Cache inicial",
+  compaction: "Compactação",
+  batch_prune: "Poda em lote",
+  model_change: "Troca de modelo",
+  thinking_change: "Troca de Thinking",
+  unexpected_prefix_miss: "Miss inesperado",
+};
 
 type SidebarTab = "sessions" | "todos" | "memory" | "tools";
 
@@ -223,7 +239,25 @@ export function LeftSidebar({
             </div>
 
             <details className="rounded-md border border-divider bg-canvas px-2.5 py-2 text-xs text-secondary">
-              <summary className="cursor-pointer font-medium text-foreground">Uso de tokens da sessão</summary>
+              <summary className="flex cursor-pointer items-center justify-between gap-2 font-medium text-foreground">
+                <span>Uso de tokens da sessão</span>
+                {state.tokenUsage.requests > 0 && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                      state.tokenUsage.unexpectedCacheBreaks > 0
+                        ? "bg-amber-500/15 text-amber-200"
+                        : (state.tokenUsage.cacheHitPercent ?? 0) >= 70
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-elevated text-secondary"
+                    }`}
+                  >
+                    {state.tokenUsage.unexpectedCacheBreaks > 0 && <AlertTriangle className="h-3 w-3" />}
+                    {state.tokenUsage.cacheHitPercent === null
+                      ? `${state.tokenUsage.requests} req`
+                      : `${state.tokenUsage.cacheHitPercent.toFixed(0)}% cache`}
+                  </span>
+                )}
+              </summary>
               <div className="mt-2 space-y-1.5 tabular-nums" aria-live="polite">
                 {state.tokenUsage.requests === 0 ? (
                   <p className="leading-relaxed text-secondary">Os dados aparecerão após uma resposta com métricas de uso.</p>
@@ -236,6 +270,53 @@ export function LeftSidebar({
                     {state.tokenUsage.cacheWrite1h !== null && <div className="flex justify-between gap-3"><span>Gravação de 1 h</span><span>{state.tokenUsage.cacheWrite1h.toLocaleString("pt-BR")}</span></div>}
                     <div className="flex justify-between gap-3"><span>Saída</span><span>{state.tokenUsage.output.toLocaleString("pt-BR")}</span></div>
                     <div className="flex justify-between gap-3"><span>Leitura em cache</span><span>{state.tokenUsage.cacheHitPercent === null ? "—" : `${state.tokenUsage.cacheHitPercent.toFixed(1)}%`}</span></div>
+
+                    {state.tokenUsage.unexpectedCacheBreaks > 0 && (
+                      <div className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-500/35 bg-amber-500/10 p-2 text-[11px] leading-snug text-amber-200">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Quebra silenciosa de cache detectada ({state.tokenUsage.unexpectedCacheBreaks}x): provável expiração de TTL (&gt;5 min ocioso) ou mutação de prefixo.
+                        </span>
+                      </div>
+                    )}
+
+                    {state.tokenUsage.recentRequests.length > 0 && (
+                      <div className="mt-2 border-t border-divider pt-2">
+                        <div className="mb-1 text-[11px] font-medium text-foreground">Últimas requisições</div>
+                        <div className="space-y-1">
+                          {state.tokenUsage.recentRequests.map((req) => (
+                            <div
+                              key={`${req.index}-${req.kind}`}
+                              className="flex flex-wrap items-center justify-between gap-1 rounded border border-divider bg-panel px-1.5 py-1 text-[10px]"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono font-semibold text-foreground">#{req.index}</span>
+                                <span className="text-secondary">
+                                  {req.cacheHitPercent === null ? "—" : `${req.cacheHitPercent.toFixed(0)}%`}
+                                </span>
+                                {req.rebuildReason && (
+                                  <span
+                                    className={`rounded px-1 py-0.5 font-medium ${
+                                      req.rebuildReason === "unexpected_prefix_miss"
+                                        ? "bg-amber-500/15 text-amber-200"
+                                        : req.rebuildReason === "initial"
+                                          ? "bg-sky-500/15 text-sky-300"
+                                          : "bg-elevated text-secondary"
+                                    }`}
+                                  >
+                                    {REBUILD_REASON_LABELS[req.rebuildReason]}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-muted">
+                                R:{req.cacheRead.toLocaleString("pt-BR")} · W:{req.cacheWrite.toLocaleString("pt-BR")}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <p className="pt-1 leading-relaxed text-secondary">Dados informados pelo SDK para a sessão principal. Subagentes não estão incluídos; o provedor pode não informar cache.</p>
                   </>
                 )}

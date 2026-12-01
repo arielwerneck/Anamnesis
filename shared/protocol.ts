@@ -232,6 +232,26 @@ export interface ContextUsageInfo {
   percent: number | null;
 }
 
+export type CacheRebuildReason =
+  | "initial"
+  | "compaction"
+  | "batch_prune"
+  | "model_change"
+  | "thinking_change"
+  | "unexpected_prefix_miss";
+
+export interface RequestTokenUsageItem {
+  index: number;
+  kind: "assistant" | "compaction";
+  model?: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  cacheHitPercent: number | null;
+  rebuildReason?: CacheRebuildReason;
+}
+
 export interface TokenUsageInfo {
   requests: number;
   input: number;
@@ -240,6 +260,9 @@ export interface TokenUsageInfo {
   cacheWrite: number;
   cacheWrite1h: number | null;
   cacheHitPercent: number | null;
+  unexpectedCacheBreaks: number;
+  lastRebuildReason: CacheRebuildReason | null;
+  recentRequests: RequestTokenUsageItem[];
 }
 
 export interface ToolCatalogItem {

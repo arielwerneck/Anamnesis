@@ -14,8 +14,41 @@ const u = collectTokenUsage([
   {type:"compaction",usage:{input:30,output:5,cacheRead:20,cacheWrite:0}},
   {type:"message", message:{role:"assistant",usage:{input:0,output:0,cacheRead:0,cacheWrite:0}}},
 ]);
-assert.deepEqual(u,{requests:2,input:130,output:25,cacheRead:100,cacheWrite:20,cacheWrite1h:10,cacheHitPercent:40});
+assert.deepEqual(u,{
+  requests:2,
+  input:130,
+  output:25,
+  cacheRead:100,
+  cacheWrite:20,
+  cacheWrite1h:10,
+  cacheHitPercent:40,
+  unexpectedCacheBreaks:0,
+  lastRebuildReason:"initial",
+  recentRequests:[
+    {index:1,kind:"assistant",input:100,output:20,cacheRead:80,cacheWrite:20,cacheHitPercent:40,rebuildReason:"initial"},
+    {index:2,kind:"compaction",input:30,output:5,cacheRead:20,cacheWrite:0,cacheHitPercent:40},
+  ],
+});
 assert.equal(collectTokenUsage([]).cacheHitPercent,null);
+assert.equal(collectTokenUsage([]).unexpectedCacheBreaks,0);
+
+const diag = collectTokenUsage([
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-sonnet", usage:{input:500,output:100,cacheRead:0,cacheWrite:12000}}},
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-sonnet", usage:{input:200,output:80,cacheRead:12500,cacheWrite:400}}},
+  {type:"model_change"},
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-opus", usage:{input:300,output:90,cacheRead:0,cacheWrite:13000}}},
+  {type:"thinking_level_change"},
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-opus", usage:{input:300,output:90,cacheRead:0,cacheWrite:13200}}},
+  {type:"context_edit"},
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-opus", usage:{input:250,output:70,cacheRead:4000,cacheWrite:9000}}},
+  {type:"message", message:{role:"assistant", provider:"anthropic", model:"claude-opus", usage:{input:400,output:60,cacheRead:0,cacheWrite:13500}}},
+]);
+assert.equal(diag.unexpectedCacheBreaks, 1);
+assert.equal(diag.lastRebuildReason, "unexpected_prefix_miss");
+assert.deepEqual(
+  diag.recentRequests.map((r) => r.rebuildReason ?? "hit"),
+  ["initial", "hit", "model_change", "thinking_change", "batch_prune", "unexpected_prefix_miss"],
+);
 assert.equal(canonicalJson({b:2,a:{z:4,y:3}}), canonicalJson({a:{y:3,z:4},b:2}));
 const root = await fs.mkdtemp(path.join(os.tmpdir(),"pi-token-economy-"));
 try {
