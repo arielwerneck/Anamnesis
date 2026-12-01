@@ -130,24 +130,25 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#2D3A4F] bg-[#10151F] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#222B3A] px-4 py-3">
-          <h2 className="text-sm font-semibold text-[#F0F6FC]">Configurações do Harness — Provedores & MCP</h2>
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#424242] bg-panel shadow-2xl">
+        <div className="flex items-center justify-between border-b border-divider px-4 py-3">
+          <h2 className="text-sm font-semibold text-[#f2f2f2]">Configurações do Harness — Provedores & MCP</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#8EA1BB] hover:bg-[#1A2333] hover:text-[#F0F6FC]"
+            aria-label="Fechar"
+            className="rounded p-1 text-[#ababab] hover:bg-surface-hover hover:text-[#f2f2f2]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex border-b border-[#222B3A] bg-[#0D121B] px-4">
+        <div className="flex border-b border-divider bg-[#1b1b1b] px-4">
           <button
             type="button"
             onClick={() => setTab("cloud")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium ${
-              tab === "cloud" ? "border-sky-400 text-[#F0F6FC]" : "border-transparent text-[#8EA1BB]"
+              tab === "cloud" ? "border-sky-400 text-[#f2f2f2]" : "border-transparent text-[#ababab]"
             }`}
           >
             <Cloud className="h-3.5 w-3.5" />
@@ -157,7 +158,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
             type="button"
             onClick={() => setTab("local")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium ${
-              tab === "local" ? "border-sky-400 text-[#F0F6FC]" : "border-transparent text-[#8EA1BB]"
+              tab === "local" ? "border-sky-400 text-[#f2f2f2]" : "border-transparent text-[#ababab]"
             }`}
           >
             <Cpu className="h-3.5 w-3.5" />
@@ -167,7 +168,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
             type="button"
             onClick={() => setTab("mcp")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium ${
-              tab === "mcp" ? "border-sky-400 text-[#F0F6FC]" : "border-transparent text-[#8EA1BB]"
+              tab === "mcp" ? "border-sky-400 text-[#f2f2f2]" : "border-transparent text-[#ababab]"
             }`}
           >
             <Server className="h-3.5 w-3.5" />
@@ -194,16 +195,16 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                 const status = settings.providers.find((s) => s.id === p.id);
                 const markedClear = clearKeys.includes(p.id);
                 return (
-                  <div key={p.id} className="rounded-md border border-[#222B3A] bg-[#141B27] p-3">
+                  <div key={p.id} className="rounded-md border border-divider bg-[#262626] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#E6EDF3]">{p.label}</span>
+                      <span className="text-xs font-semibold text-foreground">{p.label}</span>
                       {status?.configured && !markedClear ? (
                         <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
                           Configurada ({status.source === "env" ? "Env" : status.maskedKey}) · {status.modelsCount} modelos
                         </span>
                       ) : (
-                        <span className="text-[11px] text-[#7D90AA]">Não configurada</span>
+                        <span className="text-[11px] text-[#a0a0a0]">Não configurada</span>
                       )}
                     </div>
                     <div className="flex gap-2">
@@ -215,7 +216,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                           setKeyInputs((prev) => ({ ...prev, [p.id]: e.target.value }));
                         }}
                         placeholder={status?.configured ? "Informar nova chave para substituir..." : p.placeholder}
-                        className="flex-1 rounded-md border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3] placeholder-[#657792] focus:border-sky-500 focus:outline-none"
+                        className="flex-1 rounded-md border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground placeholder-[#929292] focus:border-sky-500 focus:outline-none"
                       />
                       {status?.configured && status.source === "config" && !markedClear && (
                         <button
@@ -236,13 +237,13 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
           {tab === "local" && (
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-md border border-[#222B3A] bg-[#141B27] p-3">
-                  <div className="mb-1.5 text-xs font-semibold text-[#E6EDF3]">Ollama (Local)</div>
+                <div className="rounded-md border border-divider bg-[#262626] p-3">
+                  <div className="mb-1.5 text-xs font-semibold text-foreground">Ollama (Local)</div>
                   <input
                     type="text"
                     value={ollamaUrl}
                     onChange={(e) => setOllamaUrl(e.target.value)}
-                    className="w-full rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="w-full rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <button
                     type="button"
@@ -255,13 +256,13 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                   </button>
                 </div>
 
-                <div className="rounded-md border border-[#222B3A] bg-[#141B27] p-3">
-                  <div className="mb-1.5 text-xs font-semibold text-[#E6EDF3]">LM Studio (Local)</div>
+                <div className="rounded-md border border-divider bg-[#262626] p-3">
+                  <div className="mb-1.5 text-xs font-semibold text-foreground">LM Studio (Local)</div>
                   <input
                     type="text"
                     value={lmstudioUrl}
                     onChange={(e) => setLmstudioUrl(e.target.value)}
-                    className="w-full rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="w-full rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <button
                     type="button"
@@ -275,33 +276,33 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#222B3A] bg-[#141B27] p-3">
-                <div className="mb-2 text-xs font-semibold text-[#E6EDF3]">Endpoint OpenAI-Compatible Custom</div>
+              <div className="rounded-md border border-divider bg-[#262626] p-3">
+                <div className="mb-2 text-xs font-semibold text-foreground">Endpoint OpenAI-Compatible Custom</div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     value={customUrl}
                     onChange={(e) => setCustomUrl(e.target.value)}
                     placeholder="http://localhost:8000/v1"
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <input
                     type="password"
                     value={keyInputs.custom ?? ""}
                     onChange={(e) => setKeyInputs((prev) => ({ ...prev, custom: e.target.value }))}
                     placeholder={settings.customApiKeyConfigured ? "Chave configurada" : "API Key (opcional)"}
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#222B3A] bg-[#141B27] p-3">
-                <div className="mb-2 text-xs font-semibold text-[#E6EDF3]">Adicionar Modelo Manualmente</div>
+              <div className="rounded-md border border-divider bg-[#262626] p-3">
+                <div className="mb-2 text-xs font-semibold text-foreground">Adicionar Modelo Manualmente</div>
                 <div className="flex flex-wrap gap-2">
                   <select
                     value={newModelProvider}
                     onChange={(e) => setNewModelProvider(e.target.value as "ollama" | "lmstudio" | "custom")}
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2 py-1.5 text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2 py-1.5 text-xs text-foreground"
                   >
                     <option value="ollama">ollama</option>
                     <option value="lmstudio">lmstudio</option>
@@ -312,7 +313,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                     value={newModelId}
                     onChange={(e) => setNewModelId(e.target.value)}
                     placeholder="ex.: qwen2.5-coder:14b"
-                    className="flex-1 rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="flex-1 rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <button
                     type="button"
@@ -323,7 +324,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                     Adicionar
                   </button>
                 </div>
-                <div className="mt-2 flex gap-4 text-xs text-[#B8C6D8]">
+                <div className="mt-2 flex gap-4 text-xs text-[#c9c9c9]">
                   <label className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
@@ -345,13 +346,13 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
 
               {customModels.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-[#C8D4E3]">Modelos Locais/Custom Registrados ({customModels.length})</div>
+                  <div className="text-xs font-semibold text-[#d1d1d1]">Modelos Locais/Custom Registrados ({customModels.length})</div>
                   {customModels.map((m) => (
                     <div
                       key={`${m.provider}/${m.id}`}
-                      className="flex items-center justify-between rounded border border-[#222B3A] bg-[#121824] px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded border border-divider bg-[#232323] px-2.5 py-1.5 text-xs"
                     >
-                      <span className="font-mono text-[#E6EDF3]">
+                      <span className="font-mono text-foreground">
                         {m.provider}/{m.id}
                       </span>
                       <button
@@ -359,7 +360,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                         onClick={() =>
                           setCustomModels((prev) => prev.filter((x) => !(x.provider === m.provider && x.id === m.id)))
                         }
-                        className="rounded p-1 text-[#8EA1BB] hover:text-rose-300"
+                        className="rounded p-1 text-[#ababab] hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -372,36 +373,36 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
 
           {tab === "mcp" && (
             <div className="space-y-3">
-              <div className="rounded-md border border-[#222B3A] bg-[#141B27] p-3 space-y-2">
-                <div className="text-xs font-semibold text-[#E6EDF3]">Registrar Servidor MCP (stdio ou HTTP)</div>
+              <div className="rounded-md border border-divider bg-[#262626] p-3 space-y-2">
+                <div className="text-xs font-semibold text-foreground">Registrar Servidor MCP (stdio ou HTTP)</div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     value={newMcpName}
                     onChange={(e) => setNewMcpName(e.target.value)}
                     placeholder="Nome (ex.: playwright)"
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <input
                     type="text"
                     value={newMcpCommand}
                     onChange={(e) => setNewMcpCommand(e.target.value)}
                     placeholder="Comando stdio (ex.: npx.cmd)"
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <input
                     type="text"
                     value={newMcpArgs}
                     onChange={(e) => setNewMcpArgs(e.target.value)}
                     placeholder="Argumentos (ex.: -y @playwright/mcp)"
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                   <input
                     type="text"
                     value={newMcpUrl}
                     onChange={(e) => setNewMcpUrl(e.target.value)}
                     placeholder="Ou URL HTTP/SSE"
-                    className="rounded border border-[#283347] bg-[#0B0E14] px-2.5 py-1.5 font-mono text-xs text-[#E6EDF3]"
+                    className="rounded border border-[#3c3c3c] bg-canvas px-2.5 py-1.5 font-mono text-xs text-foreground"
                   />
                 </div>
                 <button
@@ -417,11 +418,11 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
               {mcpServers.map((srv) => (
                 <div
                   key={srv.name}
-                  className="flex items-center justify-between rounded border border-[#222B3A] bg-[#141B27] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded border border-divider bg-[#262626] px-3 py-2 text-xs"
                 >
                   <div>
-                    <div className="font-mono font-semibold text-[#E6EDF3]">{srv.name}</div>
-                    <div className="font-mono text-[11px] text-[#8EA1BB]">
+                    <div className="font-mono font-semibold text-foreground">{srv.name}</div>
+                    <div className="font-mono text-[11px] text-[#ababab]">
                       {srv.command ? `${srv.command} ${(srv.args ?? []).join(" ")}` : srv.url}
                     </div>
                   </div>
@@ -434,7 +435,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                         )
                       }
                       className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                        srv.enabled ? "bg-emerald-500/15 text-emerald-300" : "bg-[#1C2536] text-[#8EA1BB]"
+                        srv.enabled ? "bg-emerald-500/15 text-emerald-300" : "bg-[#303030] text-[#ababab]"
                       }`}
                     >
                       {srv.enabled ? "Ativo" : "Inativo"}
@@ -442,7 +443,7 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
                     <button
                       type="button"
                       onClick={() => setMcpServers((prev) => prev.filter((s) => s.name !== srv.name))}
-                      className="rounded p-1 text-[#8EA1BB] hover:text-rose-300"
+                      className="rounded p-1 text-[#ababab] hover:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -453,11 +454,11 @@ export function SettingsModal({ settings, onClose, onSave, onDiscoverLocal }: Se
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#222B3A] bg-[#0D121B] px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-divider bg-[#1b1b1b] px-4 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#2B374C] bg-[#151C28] px-3 py-1.5 text-xs font-medium text-[#C8D4E3] hover:bg-[#1C2536]"
+            className="rounded-md border border-[#414141] bg-[#272727] px-3 py-1.5 text-xs font-medium text-[#d1d1d1] hover:bg-surface-hover"
           >
             Cancelar
           </button>

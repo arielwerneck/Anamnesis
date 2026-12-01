@@ -165,8 +165,8 @@ namespace PiStudioDesktop
             _job = new ProcessJob();
 
             this.Text = "Pi Studio";
-            this.BackColor = Color.FromArgb(11, 14, 20);
-            this.ForeColor = Color.FromArgb(230, 237, 243);
+            this.BackColor = Color.FromArgb(25, 25, 25);
+            this.ForeColor = Color.FromArgb(231, 231, 231);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.MinimumSize = new Size(900, 600);
 
@@ -183,7 +183,7 @@ namespace PiStudioDesktop
 
             _webView = new WebView2();
             _webView.Dock = DockStyle.Fill;
-            _webView.DefaultBackgroundColor = Color.FromArgb(11, 14, 20);
+            _webView.DefaultBackgroundColor = Color.FromArgb(25, 25, 25);
             this.Controls.Add(_webView);
 
             ContextMenuStrip trayMenu = new ContextMenuStrip();
@@ -481,10 +481,10 @@ namespace PiStudioDesktop
         private static string BuildSplashHtml(string title, string subtitle)
         {
             return "<!doctype html><html><head><meta charset='utf-8'><style>" +
-                   "body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0E14;color:#E6EDF3;font-family:'Segoe UI',sans-serif;}" +
-                   ".box{text-align:center;max-width:420px;padding:32px;border:1px solid #222B3A;border-radius:10px;background:#10151F;}" +
-                   ".spin{width:34px;height:34px;border:3px solid #222B3A;border-top-color:#38BDF8;border-radius:50%;margin:0 auto 18px;animation:s .8s linear infinite;}" +
-                   "@keyframes s{to{transform:rotate(360deg);}} h1{font-size:16px;margin:0 0 8px;font-weight:600;} p{font-size:13px;color:#9FB0C7;margin:0;line-height:1.5;}" +
+                   "body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#191919;color:#E7E7E7;font-family:'Segoe UI',sans-serif;}" +
+                   ".box{text-align:center;max-width:420px;padding:32px;border:1px solid #333333;border-radius:10px;background:#202020;}" +
+                   ".spin{width:34px;height:34px;border:3px solid #333333;border-top-color:#8AAED0;border-radius:50%;margin:0 auto 18px;animation:s .8s linear infinite;}" +
+                   "@keyframes s{to{transform:rotate(360deg);}} h1{font-size:16px;margin:0 0 8px;font-weight:600;} p{font-size:13px;color:#B6B6B6;margin:0;line-height:1.5;}" +
                    "</style></head><body><div class='box'><div class='spin'></div><h1>" +
                    EscapeHtml(title) + "</h1><p>" + EscapeHtml(subtitle) + "</p></div></body></html>";
         }
@@ -492,9 +492,9 @@ namespace PiStudioDesktop
         private static string BuildErrorHtml(string title, string detail)
         {
             return "<!doctype html><html><head><meta charset='utf-8'><style>" +
-                   "body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0E14;color:#E6EDF3;font-family:'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;}" +
+                   "body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#191919;color:#E7E7E7;font-family:'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;}" +
                    ".box{max-width:680px;width:100%;padding:24px;border:1px solid #7F1D1D;border-radius:10px;background:#16121A;}" +
-                   "h1{font-size:16px;margin:0 0 12px;color:#FDA4AF;} pre{background:#0B0E14;border:1px solid #2A2230;padding:12px;border-radius:6px;overflow:auto;max-height:360px;font-size:12px;color:#D6E0EC;white-space:pre-wrap;}" +
+                   "h1{font-size:16px;margin:0 0 12px;color:#FDA4AF;} pre{background:#191919;border:1px solid #2A2230;padding:12px;border-radius:6px;overflow:auto;max-height:360px;font-size:12px;color:#D6E0EC;white-space:pre-wrap;}" +
                    "</style></head><body><div class='box'><h1>" + EscapeHtml(title) +
                    "</h1><pre>" + EscapeHtml(detail) + "</pre></div></body></html>";
         }

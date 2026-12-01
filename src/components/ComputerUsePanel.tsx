@@ -67,20 +67,21 @@ export function ComputerUsePanel({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222B3A] px-3 py-2">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-divider px-2.5 py-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={handleCapture}
+            aria-label="Capturar tela"
             className="inline-flex items-center gap-1.5 rounded-md bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-500"
           >
             {capturing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-            Capturar Tela
+            Capturar
           </button>
           <button
             type="button"
             onClick={onListWindows}
-            className="inline-flex items-center gap-1 rounded-md border border-[#263144] bg-[#151C28] px-2 py-1 text-xs text-[#C8D4E3] hover:bg-[#1C2536]"
+            className="inline-flex items-center gap-1 rounded-md border border-[#3a3a3a] bg-[#272727] px-2 py-1 text-xs text-[#d1d1d1] hover:bg-surface-hover"
           >
             <RefreshCw className="h-3 w-3" />
             Janelas
@@ -91,18 +92,19 @@ export function ComputerUsePanel({
             className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${
               showSomBoxes
                 ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                : "border-[#263144] bg-[#151C28] text-[#9FB0C7]"
+                : "border-[#3a3a3a] bg-[#272727] text-[#b6b6b6]"
             }`}
             title="Alternar sobreposição interativa Set-of-Marks"
           >
             {showSomBoxes ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-            Caixas SoM
+            Marcas
           </button>
         </div>
 
         <button
           type="button"
           onClick={() => onToggleCua(!state.computerUseEnabled)}
+          aria-label={state.computerUseEnabled ? "Pausar controle do computador" : "Ativar controle do computador"}
           className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
             state.computerUseEnabled
               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
@@ -110,18 +112,17 @@ export function ComputerUsePanel({
           }`}
         >
           {state.computerUseEnabled ? <PauseCircle className="h-3.5 w-3.5" /> : <PlayCircle className="h-3.5 w-3.5" />}
-          {state.computerUseEnabled ? "Pausar CUA" : "Ativar CUA"}
+          {state.computerUseEnabled ? "Pausar" : "Ativar"}
         </button>
       </div>
 
-      <div className="border-b border-[#222B3A] bg-[#080B10] p-2.5">
+      <div className="border-b border-divider bg-[#141414] p-2.5">
         {!snap ? (
-          <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[#263144] bg-[#0E131C] px-4 text-center">
+          <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-md bg-[#1b1b1b] px-4 text-center">
             <Crosshair className="h-5 w-5 text-sky-400" />
-            <div className="text-xs font-medium text-[#D6E0EC]">Viewport do Desktop Windows</div>
-            <p className="max-w-xs text-[11px] text-[#7D90AA]">
-              Clique em <strong className="text-[#C8D4E3]">Capturar Tela</strong> ou peça ao agente para usar{" "}
-              <code className="font-mono text-sky-300">pc_screenshot</code> para ver a tela e os elementos UI Automation.
+            <div className="text-xs font-medium text-[#dedede]">Visualização da tela</div>
+            <p className="max-w-xs text-[11px] text-[#a0a0a0]">
+              Capture a tela para ver as janelas e os controles disponíveis.
             </p>
           </div>
         ) : (
@@ -137,7 +138,7 @@ export function ComputerUsePanel({
               </div>
             )}
 
-            <div className="relative overflow-hidden rounded border border-[#242E40] bg-black">
+            <div className="relative overflow-hidden rounded border border-[#383838] bg-black">
               <img
                 src={`data:image/jpeg;base64,${showSomBoxes ? snap.annotatedBase64 : snap.imageBase64}`}
                 alt="Captura do Desktop Windows"
@@ -180,7 +181,7 @@ export function ComputerUsePanel({
                 })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8EA1BB]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#ababab]">
               <span className="truncate font-mono">
                 {snap.activeWindow || "Desktop"} ({snap.screenWidth}x{snap.screenHeight})
               </span>
@@ -188,18 +189,18 @@ export function ComputerUsePanel({
             </div>
 
             {(hoveredElement || selectedElement) && (
-              <div className="flex items-center justify-between gap-2 rounded border border-[#263144] bg-[#111722] px-2.5 py-1.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 rounded border border-[#3a3a3a] bg-panel px-2.5 py-1.5 text-[11px]">
                 <div className="min-w-0 truncate">
                   <span className="font-mono font-semibold text-sky-300">
                     {(hoveredElement ?? selectedElement)!.tag}
                   </span>{" "}
-                  <span className="text-[#8EA1BB]">[{(hoveredElement ?? selectedElement)!.controlType}]</span>{" "}
-                  <span className="text-[#E6EDF3]">
+                  <span className="text-[#ababab]">[{(hoveredElement ?? selectedElement)!.controlType}]</span>{" "}
+                  <span className="text-foreground">
                     {(hoveredElement ?? selectedElement)!.name ||
                       (hoveredElement ?? selectedElement)!.automationId ||
                       "(sem rótulo)"}
                   </span>{" "}
-                  <span className="tabular-nums font-mono text-[#7D90AA]">
+                  <span className="tabular-nums font-mono text-[#a0a0a0]">
                     @ ({(hoveredElement ?? selectedElement)!.center.x}, {(hoveredElement ?? selectedElement)!.center.y})
                   </span>
                 </div>
@@ -220,7 +221,7 @@ export function ComputerUsePanel({
         )}
       </div>
 
-      <div className="flex border-b border-[#222B3A] bg-[#10151F] px-2">
+      <div className="flex border-b border-divider bg-panel px-2">
         {(
           [
             { id: "elements", label: `Elementos (${snap?.elements.length ?? 0})`, icon: Layers },
@@ -237,8 +238,8 @@ export function ComputerUsePanel({
               onClick={() => setSubTab(item.id)}
               className={`flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors ${
                 active
-                  ? "border-sky-400 text-[#F0F6FC]"
-                  : "border-transparent text-[#8EA1BB] hover:text-[#DCE6F2]"
+                  ? "border-sky-400 text-[#f2f2f2]"
+                  : "border-transparent text-[#ababab] hover:text-[#e4e4e4]"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -252,18 +253,18 @@ export function ComputerUsePanel({
         {subTab === "elements" && (
           <div className="space-y-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#70829C]" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted" />
               <input
                 type="text"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Buscar elemento UIA (#N, nome, tipo)..."
-                className="w-full rounded-md border border-[#263144] bg-[#0B0E14] py-1.5 pl-8 pr-2.5 text-xs text-[#E6EDF3] placeholder-[#70829C] focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-md border border-[#3a3a3a] bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-foreground placeholder-[#9a9a9a] focus:border-sky-500 focus:outline-none"
               />
             </div>
 
             {filteredElements.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#263144] p-3 text-xs text-[#7D90AA]">
+              <p className="rounded-md border border-dashed border-[#3a3a3a] p-3 text-xs text-[#a0a0a0]">
                 Nenhum elemento UIA para exibir. Capture a tela em uma sessão interativa para mapear controles nativos.
               </p>
             ) : (
@@ -277,20 +278,20 @@ export function ComputerUsePanel({
                     className={`flex cursor-pointer items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-xs ${
                       selectedElement?.id === el.id
                         ? "border-amber-500/45 bg-amber-500/10"
-                        : "border-[#222B3A] bg-[#131926] hover:border-[#324056]"
+                        : "border-divider bg-[#242424] hover:border-[#494949]"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono font-semibold text-sky-300">{el.tag}</span>
-                        <span className="rounded bg-[#1B2433] px-1.5 py-0.5 text-[10px] text-[#9FB0C7]">
+                        <span className="rounded bg-[#303030] px-1.5 py-0.5 text-[10px] text-[#b6b6b6]">
                           {el.controlType}
                         </span>
-                        <span className="truncate font-medium text-[#E6EDF3]">
+                        <span className="truncate font-medium text-foreground">
                           {el.name || el.automationId || "(sem rótulo)"}
                         </span>
                       </div>
-                      <div className="mt-0.5 tabular-nums font-mono text-[10px] text-[#7D90AA]">
+                      <div className="mt-0.5 tabular-nums font-mono text-[10px] text-[#a0a0a0]">
                         centro ({el.center.x}, {el.center.y}) · {el.bounds.width}x{el.bounds.height}
                       </div>
                     </div>
@@ -301,7 +302,7 @@ export function ComputerUsePanel({
                         e.stopPropagation();
                         onClickElement(el.id);
                       }}
-                      className="shrink-0 rounded border border-[#2B374C] bg-[#172030] px-2 py-1 text-[10px] font-medium text-[#DCE6F2] hover:bg-[#202C42] disabled:opacity-45"
+                      className="shrink-0 rounded border border-[#414141] bg-[#2b2b2b] px-2 py-1 text-[10px] font-medium text-[#e4e4e4] hover:bg-[#383838] disabled:opacity-45"
                     >
                       Clicar
                     </button>
@@ -315,15 +316,15 @@ export function ComputerUsePanel({
         {subTab === "windows" && (
           <div className="space-y-1.5">
             {state.windows.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#263144] p-3 text-xs text-[#7D90AA]">
-                Nenhuma janela listada. Clique em <strong className="text-[#C8D4E3]">Janelas</strong> para consultar as
+              <p className="rounded-md border border-dashed border-[#3a3a3a] p-3 text-xs text-[#a0a0a0]">
+                Nenhuma janela listada. Clique em <strong className="text-[#d1d1d1]">Janelas</strong> para consultar as
                 janelas visíveis do Windows.
               </p>
             ) : (
               state.windows.map((w) => (
                 <div
                   key={w.handle}
-                  className="flex items-center justify-between gap-2 rounded-md border border-[#222B3A] bg-[#131926] px-2.5 py-2"
+                  className="flex items-center justify-between gap-2 rounded-md border border-divider bg-[#242424] px-2.5 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
@@ -332,9 +333,9 @@ export function ComputerUsePanel({
                           Ativa
                         </span>
                       )}
-                      <span className="truncate text-xs font-medium text-[#E6EDF3]">{w.title}</span>
+                      <span className="truncate text-xs font-medium text-foreground">{w.title}</span>
                     </div>
-                    <div className="mt-0.5 tabular-nums font-mono text-[10px] text-[#7D90AA]">
+                    <div className="mt-0.5 tabular-nums font-mono text-[10px] text-[#a0a0a0]">
                       {w.processName} · PID {w.pid} · {w.bounds.width}x{w.bounds.height}
                     </div>
                   </div>
@@ -342,7 +343,7 @@ export function ComputerUsePanel({
                     type="button"
                     disabled={!state.computerUseEnabled}
                     onClick={() => onFocusWindow({ handle: w.handle })}
-                    className="shrink-0 rounded border border-[#2B374C] bg-[#172030] px-2 py-1 text-[11px] font-medium text-[#DCE6F2] hover:bg-[#202C42] disabled:opacity-45"
+                    className="shrink-0 rounded border border-[#414141] bg-[#2b2b2b] px-2 py-1 text-[11px] font-medium text-[#e4e4e4] hover:bg-[#383838] disabled:opacity-45"
                   >
                     Focar
                   </button>
@@ -355,25 +356,25 @@ export function ComputerUsePanel({
         {subTab === "actions" && (
           <div className="space-y-1.5">
             {state.cuaHistory.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#263144] p-3 text-xs text-[#7D90AA]">
+              <p className="rounded-md border border-dashed border-[#3a3a3a] p-3 text-xs text-[#a0a0a0]">
                 Nenhuma ação de Computer Use registrada nesta sessão ainda.
               </p>
             ) : (
               state.cuaHistory.map((act) => (
-                <div key={act.id} className="rounded-md border border-[#222B3A] bg-[#131926] px-2.5 py-2 text-xs">
+                <div key={act.id} className="rounded-md border border-divider bg-[#242424] px-2.5 py-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                       {act.status === "running" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-sky-400" />}
                       {act.status === "success" && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />}
                       {act.status === "error" && <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />}
                       {act.status === "blocked" && <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
-                      <span className="font-mono text-[11px] font-semibold text-[#E6EDF3]">{act.tool}</span>
+                      <span className="font-mono text-[11px] font-semibold text-foreground">{act.tool}</span>
                     </div>
-                    <span className="tabular-nums font-mono text-[10px] text-[#7D90AA]">
+                    <span className="tabular-nums font-mono text-[10px] text-[#a0a0a0]">
                       {act.durationMs}ms
                     </span>
                   </div>
-                  <div className="mt-1 text-[11px] text-[#B8C6D8]">{act.summary}</div>
+                  <div className="mt-1 text-[11px] text-[#c9c9c9]">{act.summary}</div>
                   {act.error && <div className="mt-1 text-[11px] text-rose-300">{act.error}</div>}
                 </div>
               ))

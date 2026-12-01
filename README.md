@@ -96,12 +96,12 @@ Todas as extensões seguem o contrato nativo `ExtensionFactory` do Pi `1.7.0` (`
 ---
 
 ### 5. Interface GUI Estruturada (`src/`)
-Construída em **React 19 + TypeScript + Vite + Tailwind CSS v4**, seguindo estética *Operate* dark de alto contraste (`#0B0E14` / `#10151F`, `Inter` + `JetBrains Mono`, numerais tabulares, layout responsivo):
+Construída em **React 19 + TypeScript + Vite + Tailwind CSS v4**, com tema grafite, barra compacta, conversa central e painéis laterais recolhíveis:
 
 - **[src/components/TopBar.tsx](src/components/TopBar.tsx)**: status WebSocket, seletor de workspace com botão **Procurar Pasta...** nativo do Windows, seletor agrupado de Provedor/Modelo, nível de `Thinking`, toggle **Plan Mode**, política de permissões, toggle **CUA**, botão vermelho **Parar Tudo** (Kill Switch) e **Configurações**.
 - **[src/components/LeftSidebar.tsx](src/components/LeftSidebar.tsx)**: painel recolhível (auto-recolhe abaixo de `1024px`) com 4 abas — **Sessões** (histórico + medidor da janela de contexto + *Compactar*), **Tarefas** (checklist viva + aviso de Plan Mode), **Memória** (`MEMORY.md` e `SKILL.md`) e **Tools** (catálogo filtrável agrupado por categoria).
 - **[src/components/ChatWorkspace.tsx](src/components/ChatWorkspace.tsx)**: stream de conversa com Markdown (`react-markdown` + `remark-gfm`), blocos recolhíveis de raciocínio (`thinking`), cards estruturados de `ToolCall` com parâmetros JSON, saída, duração e miniaturas ampliáveis de screenshots, card interativo de **Aprovação / Diálogo do Agente** e composer com anexo de imagens, chips rápidos e `Steer`/`Follow-up` durante streaming.
-- **[src/components/RightInspector.tsx](src/components/RightInspector.tsx)**: dock direito com 3 painéis dedicados:
+- **[src/components/RightInspector.tsx](src/components/RightInspector.tsx)**: painel lateral com três abas, recolhido ao abrir em janelas com menos de 1280 px:
   - **[ComputerUsePanel.tsx](src/components/ComputerUsePanel.tsx)**: viewport ao vivo do desktop Windows com sobreposição interativa de **Set-of-Marks (`#1..#N`)**, clique direto em elementos, lista pesquisável de controles UIA, gerenciador de janelas abertas com botão *Focar* e linha do tempo de ações.
   - **[SubagentsPanel.tsx](src/components/SubagentsPanel.tsx)**: cards ao vivo de cada subagente (papel, modelo, tempo, tools executadas, stream de saída e cancelamento individual).
   - **[FilesDiffPanel.tsx](src/components/FilesDiffPanel.tsx)**: lista de arquivos alterados na sessão com visualizador de diff colorido + explorador de arquivos do workspace.

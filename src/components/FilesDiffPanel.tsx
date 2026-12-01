@@ -55,15 +55,15 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[#222B3A] px-2">
+      <div className="flex items-center justify-between border-b border-divider px-2">
         <div className="flex">
           <button
             type="button"
             onClick={() => setTab("diffs")}
             className={`flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium ${
               tab === "diffs"
-                ? "border-sky-400 text-[#F0F6FC]"
-                : "border-transparent text-[#8EA1BB] hover:text-[#DCE6F2]"
+                ? "border-sky-400 text-[#f2f2f2]"
+                : "border-transparent text-[#ababab] hover:text-[#e4e4e4]"
             }`}
           >
             <FileDiff className="h-3.5 w-3.5" />
@@ -74,8 +74,8 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
             onClick={() => setTab("explorer")}
             className={`flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium ${
               tab === "explorer"
-                ? "border-sky-400 text-[#F0F6FC]"
-                : "border-transparent text-[#8EA1BB] hover:text-[#DCE6F2]"
+                ? "border-sky-400 text-[#f2f2f2]"
+                : "border-transparent text-[#ababab] hover:text-[#e4e4e4]"
             }`}
           >
             <Folder className="h-3.5 w-3.5" />
@@ -87,7 +87,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
           <button
             type="button"
             onClick={() => void loadDir(currentDir)}
-            className="rounded p-1 text-[#8EA1BB] hover:bg-[#1A2333] hover:text-[#E6EDF3]"
+            className="rounded p-1 text-[#ababab] hover:bg-surface-hover hover:text-foreground"
             title="Atualizar pasta"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -99,7 +99,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
         {tab === "diffs" && (
           <div className="space-y-3">
             {modifiedFiles.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#263144] p-3 text-xs text-[#7D90AA]">
+              <p className="rounded-md border border-dashed border-[#3a3a3a] p-3 text-xs text-[#a0a0a0]">
                 Nenhum arquivo foi criado ou editado nesta sessão ainda.
               </p>
             ) : (
@@ -112,12 +112,12 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                       onClick={() => setSelectedDiff(f)}
                       className={`flex w-full items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-left text-xs ${
                         activeDiff?.path === f.path
-                          ? "border-sky-500/45 bg-sky-500/10 text-[#F0F6FC]"
-                          : "border-[#222B3A] bg-[#131926] text-[#C8D4E3] hover:border-[#324056]"
+                          ? "border-sky-500/45 bg-sky-500/10 text-[#f2f2f2]"
+                          : "border-divider bg-[#242424] text-[#d1d1d1] hover:border-[#494949]"
                       }`}
                     >
                       <span className="truncate font-mono text-[11px]">{f.path}</span>
-                      <span className="shrink-0 rounded bg-[#1B2433] px-1.5 py-0.5 text-[10px] uppercase text-[#9FB0C7]">
+                      <span className="shrink-0 rounded bg-[#303030] px-1.5 py-0.5 text-[10px] uppercase text-[#b6b6b6]">
                         {f.tool}
                       </span>
                     </button>
@@ -125,7 +125,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                 </div>
 
                 {activeDiff && (
-                  <div className="rounded-md border border-[#242E40] bg-[#080B10] p-2.5">
+                  <div className="rounded-md border border-[#383838] bg-[#141414] p-2.5">
                     <div className="mb-1.5 font-mono text-[11px] font-semibold text-sky-300">
                       {activeDiff.path}
                     </div>
@@ -137,7 +137,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                             ? "text-rose-300"
                             : line.startsWith("@@")
                               ? "text-sky-300"
-                              : "text-[#B8C6D8]";
+                              : "text-[#c9c9c9]";
                         return (
                           <div key={i} className={cls}>
                             {line}
@@ -160,7 +160,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 text-[11px] text-[#8EA1BB]">
+            <div className="flex items-center gap-1.5 text-[11px] text-[#ababab]">
               {currentDir && (
                 <button
                   type="button"
@@ -169,7 +169,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                     setPreviewFile(null);
                     void loadDir(parent);
                   }}
-                  className="inline-flex items-center gap-1 rounded border border-[#263144] bg-[#151C28] px-1.5 py-0.5 text-[#D6E0EC] hover:bg-[#1C2536]"
+                  className="inline-flex items-center gap-1 rounded border border-[#3a3a3a] bg-[#272727] px-1.5 py-0.5 text-[#dedede] hover:bg-surface-hover"
                 >
                   <ArrowLeft className="h-3 w-3" />
                   Voltar
@@ -185,12 +185,12 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                   <button
                     type="button"
                     onClick={() => setPreviewFile(null)}
-                    className="rounded border border-[#263144] bg-[#151C28] px-2 py-0.5 text-[11px] text-[#D6E0EC]"
+                    className="rounded border border-[#3a3a3a] bg-[#272727] px-2 py-0.5 text-[11px] text-[#dedede]"
                   >
                     Fechar arquivo
                   </button>
                 </div>
-                <pre className="max-h-[480px] overflow-auto rounded border border-[#222B3A] bg-[#080B10] p-2.5 font-mono text-[11px] text-[#D6E0EC]">
+                <pre className="max-h-[480px] overflow-auto rounded border border-divider bg-[#141414] p-2.5 font-mono text-[11px] text-[#dedede]">
                   {previewFile.content}
                 </pre>
               </div>
@@ -201,18 +201,18 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                     key={entry.path}
                     type="button"
                     onClick={() => (entry.isDirectory ? void loadDir(entry.path) : void openFile(entry.path))}
-                    className="flex w-full items-center justify-between gap-2 rounded border border-[#222B3A] bg-[#131926] px-2.5 py-1.5 text-left text-xs hover:border-[#324056]"
+                    className="flex w-full items-center justify-between gap-2 rounded border border-divider bg-[#242424] px-2.5 py-1.5 text-left text-xs hover:border-[#494949]"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {entry.isDirectory ? (
                         <Folder className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                       ) : (
-                        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#8EA1BB]" />
+                        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#ababab]" />
                       )}
-                      <span className="truncate font-mono text-[11px] text-[#E6EDF3]">{entry.name}</span>
+                      <span className="truncate font-mono text-[11px] text-foreground">{entry.name}</span>
                     </div>
                     {!entry.isDirectory && (
-                      <span className="shrink-0 tabular-nums font-mono text-[10px] text-[#7D90AA]">
+                      <span className="shrink-0 tabular-nums font-mono text-[10px] text-[#a0a0a0]">
                         {entry.size < 1024 ? `${entry.size}B` : `${(entry.size / 1024).toFixed(1)}KB`}
                       </span>
                     )}

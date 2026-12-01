@@ -42,15 +42,16 @@ export function App() {
   } = useHarness();
 
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("computer");
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(() => window.innerWidth < 1280);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [memoryModalTab, setMemoryModalTab] = useState<"memory" | "skills" | null>(null);
 
   if (!state) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#0B0E14] text-[#D6E0EC]">
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-canvas text-[#dedede]">
         <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
         <div className="text-sm font-medium">Conectando ao Pi Studio Harness...</div>
-        <div className="text-xs text-[#7D90AA]">
+        <div className="text-xs text-[#a0a0a0]">
           Verifique se o servidor local está rodando na porta 3847.
         </div>
       </div>
@@ -58,7 +59,7 @@ export function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0B0E14] text-[#E6EDF3]">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas text-foreground">
       <TopBar
         connected={connected}
         state={state}
@@ -93,6 +94,7 @@ export function App() {
           onTogglePlanMode={setPlanMode}
           onCaptureScreen={() => {
             setInspectorTab("computer");
+            setInspectorCollapsed(false);
             captureScreen();
           }}
         />
@@ -100,6 +102,8 @@ export function App() {
         <RightInspector
           state={state}
           activeTab={inspectorTab}
+          collapsed={inspectorCollapsed}
+          onCollapseChange={setInspectorCollapsed}
           onChangeTab={setInspectorTab}
           onCapture={() => captureScreen()}
           onListWindows={listWindows}
@@ -140,7 +144,7 @@ export function App() {
                   ? "border-rose-500/45 bg-[#1B1218] text-rose-200"
                   : t.level === "warning"
                     ? "border-amber-500/45 bg-[#1B1810] text-amber-200"
-                    : "border-[#2D3A4F] bg-[#141B27] text-[#E6EDF3]"
+                    : "border-[#424242] bg-[#262626] text-foreground"
               }`}
             >
               <span>{t.message}</span>
