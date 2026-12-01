@@ -1,6 +1,7 @@
 ﻿param(
     [switch]$SkipWebBuild,
-    [switch]$SkipShortcuts
+    [switch]$SkipShortcuts,
+    [string]$OutputDir
 )
 
 $ErrorActionPreference = "Stop"
@@ -8,7 +9,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $DesktopDir = $PSScriptRoot
 $VendorDir = Join-Path $DesktopDir "vendor\webview2"
-$OutDir = Join-Path $ProjectRoot "desktop-app"
+$OutDir = if ($OutputDir) { [IO.Path]::GetFullPath($OutputDir) } else { Join-Path $ProjectRoot "desktop-app" }
 $IconPath = Join-Path $DesktopDir "pi-studio.ico"
 $ExePath = Join-Path $OutDir "Pi Studio.exe"
 $CscPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"

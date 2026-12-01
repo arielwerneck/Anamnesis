@@ -300,6 +300,7 @@ namespace PiStudioDesktop
         private string FindNodeExecutable()
         {
             List<string> candidates = new List<string>();
+            candidates.Add(Path.Combine(_projectRoot, "runtime", "node.exe"));
             string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
             foreach (string dir in pathEnv.Split(';'))
             {

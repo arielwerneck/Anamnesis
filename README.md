@@ -6,6 +6,20 @@ Ele reúne em um único programa local as principais capacidades do fluxo do Cla
 
 ---
 
+## Instalação no Windows
+
+1. Baixe `Pi-Studio-Setup-1.0.0-x64.exe` na página [Releases](https://github.com/arielwerneck/pi-studio/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
+2. Execute o instalador e siga as instruções. O aplicativo é instalado para o usuário atual, sem administrador. Windows x64, .NET Framework 4.x e Microsoft Edge WebView2 Runtime são necessários. O Node.js já está incluído; não é preciso instalá-lo separadamente. Se o WebView2 estiver ausente, instale-o pela [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+3. Abra **Pi Studio** pelo menu Iniciar. Para OAuth, abra **Conectar conta OAuth** no menu Iniciar, digite `/login`, escolha o provedor e conclua o login no navegador. Reinicie o Pi Studio depois do login e escolha o provedor/modelo. A disponibilidade depende da conta e do provedor. Também é possível configurar chaves de API nas configurações do aplicativo.
+
+O pacote não contém credenciais nem histórico da máquina de desenvolvimento. Configurações, credenciais e sessões são criadas na pasta `data` dentro da pasta de instalação. Ela é mantida ao atualizar ou desinstalar; exclua-a manualmente se quiser apagar esses dados. Uma instalação anterior feita a partir do código-fonte mantém sua própria pasta `data` e não é migrada automaticamente.
+
+### A partir do código-fonte
+
+Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci` e `npm run build:desktop` e abra `desktop-app/Pi Studio.exe` ou `start-pi-studio.bat`. O executável compilado dessa forma usa os arquivos do repositório e o Node.js instalado no sistema. Para compilar o instalador, instale Inno Setup e execute `desktop/build-installer.ps1` informando `-StageDir` (pasta temporária inexistente), `-OutputDir` e `-InnoCompiler` (caminho de `ISCC.exe`). O script copia explicitamente apenas os arquivos necessários e não inclui `data/`.
+
+---
+
 ## Arquitetura Geral
 
 ```mermaid
