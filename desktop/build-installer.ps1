@@ -25,5 +25,7 @@ Copy-Item (Join-Path $root 'package.json') $StageDir
 Copy-Item (Join-Path $PSScriptRoot 'login-oauth.cmd') $StageDir
 Copy-Item $NodeExe (Join-Path $StageDir 'runtime\node.exe')
 Copy-Item (Join-Path $PSScriptRoot 'node-LICENSE') (Join-Path $StageDir 'runtime\LICENSE')
+$longPath = Get-ChildItem -LiteralPath $StageDir -Recurse -File | Where-Object { $_.FullName.Length -ge 260 } | Select-Object -First 1
+if ($longPath) { throw "O caminho temporário é longo demais para o compilador. Use um StageDir mais curto, próximo à raiz do disco." }
 & $InnoCompiler /Qp "/DStageDir=$StageDir" "/DOutputDir=$OutputDir" (Join-Path $PSScriptRoot 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o instalador" }

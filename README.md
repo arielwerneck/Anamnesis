@@ -16,7 +16,7 @@ O pacote não contém credenciais nem histórico da máquina de desenvolvimento.
 
 ### A partir do código-fonte
 
-Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci` e `npm run build:desktop` e abra `desktop-app/Anamnesis.exe` ou `start-anamnesis.bat`. O executável compilado dessa forma usa os arquivos do repositório e o Node.js instalado no sistema. Para compilar o instalador, instale Inno Setup e execute `desktop/build-installer.ps1` informando `-StageDir` (pasta temporária inexistente), `-OutputDir` e `-InnoCompiler` (caminho de `ISCC.exe`). O script copia explicitamente apenas os arquivos necessários e não inclui `data/`.
+Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci` e `npm run build:desktop` e abra `desktop-app/Anamnesis.exe` ou `start-anamnesis.bat`. O executável compilado dessa forma usa os arquivos do repositório e o Node.js instalado no sistema. Para compilar o instalador, instale Inno Setup e execute `desktop/build-installer.ps1` informando `-StageDir` (pasta temporária inexistente com caminho curto, próxima à raiz do disco), `-OutputDir` e `-InnoCompiler` (caminho de `ISCC.exe`). O script copia explicitamente apenas os arquivos necessários e não inclui `data/`.
 
 ---
 
