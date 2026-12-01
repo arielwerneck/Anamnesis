@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { WebSocket } from "ws";
 import { ConfigStore } from "./core/config-store.js";
 
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "pi-studio-security-"));
+const root = await fs.mkdtemp(path.join(os.tmpdir(), "anamnesis-security-"));
 const data = path.join(root, "data");
 let server: ReturnType<typeof spawn> | undefined;
 try {
@@ -31,7 +31,7 @@ try {
   const port = 43847;
   const origin = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "server/index.ts"], {
-    env: { ...process.env, PORT: String(port), PI_STUDIO_DEV: "0" }, stdio: "ignore", windowsHide: true,
+    env: { ...process.env, PORT: String(port), ANAMNESIS_DEV: "0" }, stdio: "ignore", windowsHide: true,
   });
   let ready = false;
   for (let i = 0; i < 100; i++) {
@@ -40,13 +40,13 @@ try {
   }
   assert(ready, "Servidor não iniciou");
   assert.equal((await fetch(`${origin}/api/state`)).status, 401);
-  assert.equal((await fetch(`${origin}/api/session`, { method: "POST", headers: { Origin: "https://attacker.example", "X-Pi-Studio": "1" } })).status, 403);
+  assert.equal((await fetch(`${origin}/api/session`, { method: "POST", headers: { Origin: "https://attacker.example", "X-Anamnesis": "1" } })).status, 403);
   assert.equal((await fetch(`${origin}/api/session`, { method: "POST", headers: { Origin: origin } })).status, 403);
   const badHost = await new Promise<number | undefined>((resolve, reject) => {
     http.get(`${origin}/api/health`, { headers: { Host: "attacker.example" } }, (response) => { response.resume(); resolve(response.statusCode); }).on("error", reject);
   });
   assert.equal(badHost, 403);
-  const bootstrap = await fetch(`${origin}/api/session`, { method: "POST", headers: { Origin: origin, "X-Pi-Studio": "1" } });
+  const bootstrap = await fetch(`${origin}/api/session`, { method: "POST", headers: { Origin: origin, "X-Anamnesis": "1" } });
   assert.equal(bootstrap.status, 200);
   const cookie = bootstrap.headers.get("set-cookie")!.split(";")[0];
   assert.equal((await fetch(`${origin}/api/state`, { headers: { Cookie: cookie } })).status, 200);

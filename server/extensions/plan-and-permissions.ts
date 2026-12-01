@@ -107,13 +107,13 @@ export function createPlanAndPermissionsExtension(
 
     pi.on("before_agent_start", async (event) => {
       if (bridge.planMode) {
-        event.systemPromptOptions.sections["pi_studio_plan_mode"] = [
+        event.systemPromptOptions.sections["anamnesis_plan_mode"] = [
           "MODO PLANEJAMENTO ATIVO (SOMENTE LEITURA).",
           "Você está em modo de análise e planejamento. Ferramentas de escrita, shell e automação destrutiva estão bloqueadas.",
           "Investigue o projeto ou a tela com ferramentas de leitura, organize os passos usando todo_write e, quando estiver pronto para executar, chame exit_plan_mode com um resumo claro do plano para aprovação do usuário.",
         ].join("\n");
       } else {
-        delete event.systemPromptOptions.sections["pi_studio_plan_mode"];
+        delete event.systemPromptOptions.sections["anamnesis_plan_mode"];
       }
     });
 
@@ -121,7 +121,7 @@ export function createPlanAndPermissionsExtension(
       name: "todo_write",
       label: "Atualizar Lista de Tarefas",
       description: "Cria ou atualiza a checklist estruturada de tarefas da sessão exibida no painel Plano & Tarefas da GUI.",
-      promptSnippet: "Create or update the live checklist of tasks shown in the Pi Studio Plan & Tasks sidebar",
+      promptSnippet: "Create or update the live checklist of tasks shown in the Anamnesis Plan & Tasks sidebar",
       parameters: Type.Object({
         todos: Type.Array(
           Type.Object({

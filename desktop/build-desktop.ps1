@@ -10,8 +10,8 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $DesktopDir = $PSScriptRoot
 $VendorDir = Join-Path $DesktopDir "vendor\webview2"
 $OutDir = if ($OutputDir) { [IO.Path]::GetFullPath($OutputDir) } else { Join-Path $ProjectRoot "desktop-app" }
-$IconPath = Join-Path $DesktopDir "pi-studio.ico"
-$ExePath = Join-Path $OutDir "Pi Studio.exe"
+$IconPath = Join-Path $DesktopDir "anamnesis.ico"
+$ExePath = Join-Path $OutDir "Anamnesis.exe"
 $CscPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 if (-not (Test-Path $CscPath)) {
@@ -29,7 +29,7 @@ if (-not $SkipWebBuild) {
     }
 }
 
-Write-Host "2/5) Gerando ícone nativo do Windows (pi-studio.ico)..."
+Write-Host "2/5) Gerando ícone nativo do Windows (anamnesis.ico)..."
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $DesktopDir "generate-icon.ps1") -OutputPath $IconPath
 if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar ícone." }
 
@@ -53,7 +53,7 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Copy-Item -Force $CoreDll $OutDir
 Copy-Item -Force $WinFormsDll $OutDir
 Copy-Item -Force $LoaderDll $OutDir
-Copy-Item -Force $IconPath (Join-Path $OutDir "pi-studio.ico")
+Copy-Item -Force $IconPath (Join-Path $OutDir "anamnesis.ico")
 
 $cscArgs = @(
     "/nologo",
@@ -69,32 +69,32 @@ $cscArgs = @(
     "/r:System.Windows.Forms.dll",
     "/r:$CoreDll",
     "/r:$WinFormsDll",
-    (Join-Path $DesktopDir "PiStudioApp.cs")
+    (Join-Path $DesktopDir "AnamnesisApp.cs")
 )
 
 & $CscPath @cscArgs
 if ($LASTEXITCODE -ne 0) {
-    throw "Falha na compilação C# de Pi Studio.exe"
+    throw "Falha na compilação C# de Anamnesis.exe"
 }
 
 if (-not $SkipShortcuts) {
     Write-Host "5/5) Criando atalhos na Área de Trabalho e no Menu Iniciar..."
     $shell = New-Object -ComObject WScript.Shell
 
-    $desktopLnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Pi Studio.lnk"
+    $desktopLnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Anamnesis.lnk"
     $sc1 = $shell.CreateShortcut($desktopLnk)
     $sc1.TargetPath = $ExePath
     $sc1.WorkingDirectory = $OutDir
     $sc1.IconLocation = "$ExePath,0"
-    $sc1.Description = "Pi Studio — Autonomous Agent Harness"
+    $sc1.Description = "Anamnesis — Autonomous Agent Harness"
     $sc1.Save()
 
-    $startMenuLnk = Join-Path ([Environment]::GetFolderPath("Programs")) "Pi Studio.lnk"
+    $startMenuLnk = Join-Path ([Environment]::GetFolderPath("Programs")) "Anamnesis.lnk"
     $sc2 = $shell.CreateShortcut($startMenuLnk)
     $sc2.TargetPath = $ExePath
     $sc2.WorkingDirectory = $OutDir
     $sc2.IconLocation = "$ExePath,0"
-    $sc2.Description = "Pi Studio — Autonomous Agent Harness"
+    $sc2.Description = "Anamnesis — Autonomous Agent Harness"
     $sc2.Save()
 
     Write-Host "   Atalho Desktop:     $desktopLnk"

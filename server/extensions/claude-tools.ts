@@ -101,8 +101,8 @@ export async function readAllSkills(bridge: HarnessBridge): Promise<SkillRecord[
 export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFactory {
   return (pi) => {
     pi.on("before_agent_start", async (event) => {
-      event.systemPromptOptions.sections["pi_studio_harness"] = [
-        "Você está operando dentro do Pi Studio (harness autônomo baseado no Pi com GUI estruturada em Português).",
+      event.systemPromptOptions.sections["anamnesis_harness"] = [
+        "Você está operando dentro do Anamnesis (harness autônomo baseado no Pi com GUI estruturada em Português).",
         "Sempre que a tarefa envolver múltiplos passos, registre e atualize o progresso com todo_write.",
         "Para tarefas visuais ou controle de aplicativos no Windows, use pc_screenshot (Set-of-Marks) antes de pc_click/pc_type.",
         "Para análises grandes, revisões ou frentes independentes, considere delegar via spawn_subagent ou run_subagents_parallel.",
@@ -122,9 +122,9 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
         parts.push(`### Memória do Projeto (${projectPath})\n${projectMem.trim().slice(0, 2500)}`);
       }
       if (parts.length > 0) {
-        event.systemPromptOptions.sections["pi_studio_memory"] = parts.join("\n\n");
+        event.systemPromptOptions.sections["anamnesis_memory"] = parts.join("\n\n");
       } else {
-        delete event.systemPromptOptions.sections["pi_studio_memory"];
+        delete event.systemPromptOptions.sections["anamnesis_memory"];
       }
     });
 
@@ -141,7 +141,7 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
         const res = await fetch(params.url, {
           signal,
           headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PiStudio/1.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Anamnesis/1.0",
             Accept: "text/html,application/json,text/plain;q=0.9,*/*;q=0.8",
           },
         });
@@ -175,7 +175,7 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
         const res = await fetch(endpoint, {
           signal,
           headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PiStudio/1.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Anamnesis/1.0",
           },
         });
         if (!res.ok) {
@@ -326,7 +326,7 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
     pi.registerTool({
       name: "list_skills",
       label: "Listar Skills Disponíveis",
-      description: "Lista todas as skills (SKILL.md) disponíveis na biblioteca global do Pi Studio e no projeto.",
+      description: "Lista todas as skills (SKILL.md) disponíveis na biblioteca global do Anamnesis e no projeto.",
       promptSnippet: "List reusable skills (SKILL.md) available globally and in the workspace",
       parameters: Type.Object({}),
       async execute() {
@@ -348,7 +348,7 @@ export function createClaudeToolsExtension(bridge: HarnessBridge): ExtensionFact
       name: "save_skill",
       label: "Salvar Skill Reutilizável",
       description: "Cria ou atualiza uma skill reutilizável no formato SKILL.md em data/skills/<nome>/SKILL.md.",
-      promptSnippet: "Create or update a reusable SKILL.md procedure in Pi Studio skills library",
+      promptSnippet: "Create or update a reusable SKILL.md procedure in Anamnesis skills library",
       parameters: Type.Object({
         name: Type.String({ description: "Nome curto em kebab-case (ex.: deploy-docker)." }),
         description: Type.String({ description: "Quando e por que usar esta skill." }),

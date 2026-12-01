@@ -28,7 +28,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Forms;
 
-namespace PiStudioCua {
+namespace AnamnesisCua {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT {
         public int Left;
@@ -548,7 +548,7 @@ namespace PiStudioCua {
                         g.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bounds.Size, CopyPixelOperation.SourceCopy);
                     } catch (Exception ex) {
                         desktopUnavailable = true;
-                        warning = "Superficie grafica do desktop indisponivel nesta sessao (" + desktopName + ": " + ex.Message + "). Execute o Pi Studio diretamente na sua sessao interativa do Windows (start-pi-studio.bat).";
+                        warning = "Superficie grafica do desktop indisponivel nesta sessao (" + desktopName + ": " + ex.Message + "). Execute o Anamnesis diretamente na sua sessao interativa do Windows (start-anamnesis.bat).";
                         g.Clear(Color.FromArgb(11, 14, 20));
                         using (Pen borderPen = new Pen(Color.FromArgb(56, 189, 248), 2f))
                         using (Font titleFont = new Font("Segoe UI", 20f, FontStyle.Bold))
@@ -559,9 +559,9 @@ namespace PiStudioCua {
                         using (Brush accentBrush = new SolidBrush(Color.FromArgb(56, 189, 248))) {
                             int pad = 64;
                             g.DrawRectangle(borderPen, pad, pad, bounds.Width - pad * 2, bounds.Height - pad * 2);
-                            g.DrawString("Pi Studio — Desktop grafico indisponivel nesta sessao", titleFont, titleBrush, pad + 32, pad + 36);
+                            g.DrawString("Anamnesis — Desktop grafico indisponivel nesta sessao", titleFont, titleBrush, pad + 32, pad + 36);
                             g.DrawString("Desktop atual: " + desktopName + " | Resolucao: " + bounds.Width + "x" + bounds.Height, monoFont, accentBrush, pad + 32, pad + 92);
-                            g.DrawString("Motivo: " + ex.Message + "\nPara capturar janelas reais e operar o Windows UI Automation, inicie via start-pi-studio.bat na sessao interativa.", bodyFont, mutedBrush, new RectangleF(pad + 32, pad + 136, bounds.Width - pad * 2 - 64, 160));
+                            g.DrawString("Motivo: " + ex.Message + "\nPara capturar janelas reais e operar o Windows UI Automation, inicie via start-anamnesis.bat na sessao interativa.", bodyFont, mutedBrush, new RectangleF(pad + 32, pad + 136, bounds.Width - pad * 2 - 64, 160));
                         }
                     }
                 }
@@ -826,7 +826,7 @@ Add-Type -TypeDefinition $csharpCode -ReferencedAssemblies @(
     "UIAutomationTypes"
 )
 
-[PiStudioCua.NativeHost]::EnsureDpiAware()
+[AnamnesisCua.NativeHost]::EnsureDpiAware()
 
 $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
 $serializer.MaxJsonLength = 67108864
@@ -854,18 +854,18 @@ while ($true) {
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ status = "ready" } }
             }
             "desktop_info" {
-                $info = [PiStudioCua.NativeHost]::GetDesktopInfo()
+                $info = [AnamnesisCua.NativeHost]::GetDesktopInfo()
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = $info }
             }
             "list_windows" {
-                $wins = [PiStudioCua.NativeHost]::ListWindows()
+                $wins = [AnamnesisCua.NativeHost]::ListWindows()
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = $wins }
             }
             "focus_window" {
                 $handle = if ($req.ContainsKey("handle")) { [string]$req["handle"] } else { $null }
                 $titleContains = if ($req.ContainsKey("titleContains")) { [string]$req["titleContains"] } else { $null }
                 $maximize = if ($req.ContainsKey("maximize")) { [bool]$req["maximize"] } else { $false }
-                $data = [PiStudioCua.NativeHost]::FocusWindow($handle, $titleContains, $maximize)
+                $data = [AnamnesisCua.NativeHost]::FocusWindow($handle, $titleContains, $maximize)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = $data }
             }
             "screenshot" {
@@ -873,27 +873,27 @@ while ($true) {
                 $maxElements = if ($req.ContainsKey("maxElements")) { [int]$req["maxElements"] } else { 45 }
                 $maxWidth = if ($req.ContainsKey("maxWidth")) { [int]$req["maxWidth"] } else { 1280 }
                 $windowTitle = if ($req.ContainsKey("windowTitle")) { [string]$req["windowTitle"] } else { $null }
-                $snap = [PiStudioCua.NativeHost]::CaptureScreenshot($includeUiTree, $maxElements, $maxWidth, $windowTitle)
+                $snap = [AnamnesisCua.NativeHost]::CaptureScreenshot($includeUiTree, $maxElements, $maxWidth, $windowTitle)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = $snap }
             }
             "click" {
                 $x = [int]$req["x"]
                 $y = [int]$req["y"]
                 $button = if ($req.ContainsKey("button")) { [string]$req["button"] } else { "left" }
-                [PiStudioCua.NativeHost]::Click($x, $y, $button)
+                [AnamnesisCua.NativeHost]::Click($x, $y, $button)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ clicked = $true; x = $x; y = $y; button = $button } }
             }
             "type" {
                 $text = if ($req.ContainsKey("text")) { [string]$req["text"] } else { "" }
                 $pressEnter = if ($req.ContainsKey("pressEnter")) { [bool]$req["pressEnter"] } else { $false }
-                [PiStudioCua.NativeHost]::TypeText($text, $pressEnter)
+                [AnamnesisCua.NativeHost]::TypeText($text, $pressEnter)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ typed = $true; length = $text.Length } }
             }
             "hotkey" {
                 $rawKeys = $req["keys"]
                 $keys = New-Object System.Collections.Generic.List[string]
                 foreach ($k in $rawKeys) { $keys.Add([string]$k) }
-                [PiStudioCua.NativeHost]::Hotkey($keys.ToArray())
+                [AnamnesisCua.NativeHost]::Hotkey($keys.ToArray())
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ sent = $true; keys = $keys.ToArray() } }
             }
             "scroll" {
@@ -902,7 +902,7 @@ while ($true) {
                 if ($req.ContainsKey("x") -and $null -ne $req["x"]) { $xVal = [int]$req["x"] }
                 if ($req.ContainsKey("y") -and $null -ne $req["y"]) { $yVal = [int]$req["y"] }
                 $delta = if ($req.ContainsKey("delta")) { [int]$req["delta"] } else { -360 }
-                [PiStudioCua.NativeHost]::Scroll($xVal, $yVal, $delta)
+                [AnamnesisCua.NativeHost]::Scroll($xVal, $yVal, $delta)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ scrolled = $true; delta = $delta } }
             }
             "drag" {
@@ -911,7 +911,7 @@ while ($true) {
                 $toX = [int]$req["toX"]
                 $toY = [int]$req["toY"]
                 $steps = if ($req.ContainsKey("steps")) { [int]$req["steps"] } else { 18 }
-                [PiStudioCua.NativeHost]::Drag($fromX, $fromY, $toX, $toY, $steps)
+                [AnamnesisCua.NativeHost]::Drag($fromX, $fromY, $toX, $toY, $steps)
                 Write-JsonResponse @{ id = $reqId; ok = $true; data = @{ dragged = $true } }
             }
             "launch_app" {

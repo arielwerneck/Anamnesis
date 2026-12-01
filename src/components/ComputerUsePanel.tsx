@@ -133,7 +133,7 @@ export function ComputerUsePanel({
                 <div>
                   <span className="font-semibold">Sessão sem superfície gráfica direta:</span>{" "}
                   {snap.warning ||
-                    "Inicie o Pi Studio diretamente na sua sessão interativa do Windows (start-pi-studio.bat) para capturar janelas reais."}
+                    "Inicie o Anamnesis diretamente na sua sessão interativa do Windows (start-anamnesis.bat) para capturar janelas reais."}
                 </div>
               </div>
             )}

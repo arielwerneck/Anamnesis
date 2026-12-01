@@ -28,7 +28,7 @@ async function main() {
   const sessionToken = randomBytes(32).toString("hex");
   const allowedAuthorities = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
   // The Vite proxy is only trusted in the explicitly enabled development mode.
-  if (process.env.PI_STUDIO_DEV === "1") {
+  if (process.env.ANAMNESIS_DEV === "1") {
     allowedAuthorities.add("127.0.0.1:5173");
     allowedAuthorities.add("localhost:5173");
   }
@@ -43,8 +43,8 @@ async function main() {
     } catch { return false; }
   }
   function validCookie(cookie: string | undefined): boolean {
-    const match = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("pi_studio_session="));
-    const value = match?.slice("pi_studio_session=".length) ?? "";
+    const match = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("anamnesis_session="));
+    const value = match?.slice("anamnesis_session=".length) ?? "";
     return /^[a-f0-9]{64}$/.test(value) && timingSafeEqual(Buffer.from(value), Buffer.from(sessionToken));
   }
   app.use((req, res, next) => {
@@ -53,10 +53,10 @@ async function main() {
     }
     // A cross-site page must not be able to bootstrap a session via navigation.
     if (req.path === "/api/session" && req.method === "POST") {
-      if (!validOrigin(req.headers.origin) || req.get("X-Pi-Studio") !== "1") {
+      if (!validOrigin(req.headers.origin) || req.get("X-Anamnesis") !== "1") {
         res.status(403).json({ error: "Origem não autorizada" }); return;
       }
-      res.setHeader("Set-Cookie", `pi_studio_session=${sessionToken}; HttpOnly; SameSite=Strict; Path=/`);
+      res.setHeader("Set-Cookie", `anamnesis_session=${sessionToken}; HttpOnly; SameSite=Strict; Path=/`);
       res.setHeader("Cache-Control", "no-store");
       res.json({ ok: true }); return;
     }
@@ -98,7 +98,7 @@ async function main() {
         "[Console]::OutputEncoding = $utf8",
         "Add-Type -AssemblyName System.Windows.Forms",
         "$dlg = New-Object System.Windows.Forms.FolderBrowserDialog",
-        "$dlg.Description = 'Selecione a pasta do workspace para o Pi Studio'",
+        "$dlg.Description = 'Selecione a pasta do workspace para o Anamnesis'",
         `$dlg.SelectedPath = '${initial}'`,
         "$dlg.ShowNewFolderButton = $true",
         "$top = New-Object System.Windows.Forms.Form",
@@ -373,11 +373,11 @@ async function main() {
   process.on("SIGTERM", () => void shutdown());
 
   server.listen(PORT, "127.0.0.1", () => {
-    console.log(`Pi Studio server listening on http://127.0.0.1:${PORT}`);
+    console.log(`Anamnesis server listening on http://127.0.0.1:${PORT}`);
   });
 }
 
 main().catch((err) => {
-  console.error("Fatal error starting Pi Studio:", err);
+  console.error("Fatal error starting Anamnesis:", err);
   process.exit(1);
 });

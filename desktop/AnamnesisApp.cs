@@ -13,7 +13,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace PiStudioDesktop
+namespace AnamnesisDesktop
 {
     internal static class NativeWin32
     {
@@ -164,7 +164,7 @@ namespace PiStudioDesktop
             _port = port;
             _job = new ProcessJob();
 
-            this.Text = "Pi Studio";
+            this.Text = "Anamnesis";
             this.BackColor = Color.FromArgb(25, 25, 25);
             this.ForeColor = Color.FromArgb(231, 231, 231);
             this.StartPosition = FormStartPosition.CenterScreen;
@@ -187,7 +187,7 @@ namespace PiStudioDesktop
             this.Controls.Add(_webView);
 
             ContextMenuStrip trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("Abrir Pi Studio", null, delegate { RestoreWindow(); });
+            trayMenu.Items.Add("Abrir Anamnesis", null, delegate { RestoreWindow(); });
             trayMenu.Items.Add("Recarregar Interface", null, delegate
             {
                 if (_webView != null && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload();
@@ -200,7 +200,7 @@ namespace PiStudioDesktop
             trayMenu.Items.Add("Sair", null, delegate { this.Close(); });
 
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "Pi Studio — Autonomous Agent Harness";
+            _trayIcon.Text = "Anamnesis — Autonomous Agent Harness";
             _trayIcon.Icon = this.Icon != null ? this.Icon : SystemIcons.Application;
             _trayIcon.ContextMenuStrip = trayMenu;
             _trayIcon.Visible = true;
@@ -252,7 +252,7 @@ namespace PiStudioDesktop
                 _webView.CoreWebView2.Settings.AreDevToolsEnabled = true;
                 _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
 
-                _webView.NavigateToString(BuildSplashHtml("Iniciando motor Pi Studio...", "Carregando extensões, provedores e ponte Windows UI Automation."));
+                _webView.NavigateToString(BuildSplashHtml("Iniciando motor Anamnesis...", "Carregando extensões, provedores e ponte Windows UI Automation."));
 
                 StartBackendProcess();
 
@@ -263,7 +263,7 @@ namespace PiStudioDesktop
                 {
                     string tail = ReadLogTail(30);
                     _webView.NavigateToString(BuildErrorHtml(
-                        "Não foi possível iniciar o servidor local do Pi Studio.",
+                        "Não foi possível iniciar o servidor local do Anamnesis.",
                         "Verifique o log em " + _logPath + "\n\n" + tail));
                     return;
                 }
@@ -274,8 +274,8 @@ namespace PiStudioDesktop
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Falha ao inicializar o Pi Studio Desktop:\n\n" + ex.Message,
-                    "Pi Studio — Erro",
+                    "Falha ao inicializar o Anamnesis Desktop:\n\n" + ex.Message,
+                    "Anamnesis — Erro",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -349,7 +349,7 @@ namespace PiStudioDesktop
             }
 
             _logWriter = new StreamWriter(_logPath, false, new UTF8Encoding(false));
-            AppendLog("Starting Pi Studio backend on port " + _port + " using " + nodeExe);
+            AppendLog("Starting Anamnesis backend on port " + _port + " using " + nodeExe);
 
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = nodeExe;
@@ -520,7 +520,7 @@ namespace PiStudioDesktop
                     return dir;
                 }
             }
-            throw new DirectoryNotFoundException("Diretório do projeto Pi Studio não encontrado a partir de: " + exeDir);
+            throw new DirectoryNotFoundException("Diretório do projeto Anamnesis não encontrado a partir de: " + exeDir);
         }
 
         private static int FindAvailablePort(int preferredPort)
@@ -545,11 +545,11 @@ namespace PiStudioDesktop
         private static void Main()
         {
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, "Local\\PiStudioDesktopApp_SingleInstance", out createdNew))
+            using (Mutex mutex = new Mutex(true, "Local\\AnamnesisDesktopApp_SingleInstance", out createdNew))
             {
                 if (!createdNew)
                 {
-                    IntPtr existing = NativeWin32.FindWindow(null, "Pi Studio");
+                    IntPtr existing = NativeWin32.FindWindow(null, "Anamnesis");
                     if (existing != IntPtr.Zero)
                     {
                         NativeWin32.ShowWindow(existing, NativeWin32.SW_RESTORE);
@@ -570,8 +570,8 @@ namespace PiStudioDesktop
                 catch (Exception ex)
                 {
                     MessageBox.Show(
-                        "Erro ao iniciar Pi Studio:\n\n" + ex.Message,
-                        "Pi Studio",
+                        "Erro ao iniciar Anamnesis:\n\n" + ex.Message,
+                        "Anamnesis",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }

@@ -2,12 +2,12 @@
 setlocal
 cd /d "%~dp0"
 
-if exist "desktop-app\Pi Studio.exe" (
-  start "" "desktop-app\Pi Studio.exe"
+if exist "desktop-app\Anamnesis.exe" (
+  start "" "desktop-app\Anamnesis.exe"
   exit /b 0
 )
 
-echo Compilando aplicativo desktop Pi Studio.exe...
+echo Compilando aplicativo desktop Anamnesis.exe...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "desktop\build-desktop.ps1"
 if errorlevel 1 (
   echo Falha ao compilar o aplicativo desktop.
@@ -15,5 +15,5 @@ if errorlevel 1 (
   exit /b 1
 )
 
-start "" "desktop-app\Pi Studio.exe"
+start "" "desktop-app\Anamnesis.exe"
 endlocal

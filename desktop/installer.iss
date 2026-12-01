@@ -6,20 +6,21 @@
 #endif
 [Setup]
 AppId={{952313F3-3E23-4D95-BD23-65BE3DB2A1EF}
-AppName=Pi Studio
-AppVersion=1.0.0
-AppPublisher=Pi Studio
-DefaultDirName={localappdata}\Programs\Pi Studio
-DefaultGroupName=Pi Studio
+AppName=Anamnesis
+AppVersion=1.1.0
+AppPublisher=Anamnesis
+DefaultDirName={localappdata}\Programs\Anamnesis
+DefaultGroupName=Anamnesis
+UsePreviousGroup=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Pi-Studio-Setup-1.0.0-x64
+OutputBaseFilename=Anamnesis-Setup-1.1.0-x64
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\desktop-app\Pi Studio.exe
+UninstallDisplayIcon={app}\desktop-app\Anamnesis.exe
 CloseApplications=yes
 
 [Languages]
@@ -32,9 +33,9 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDesc
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Pi Studio"; Filename: "{app}\desktop-app\Pi Studio.exe"; WorkingDir: "{app}"
+Name: "{group}\Anamnesis"; Filename: "{app}\desktop-app\Anamnesis.exe"; WorkingDir: "{app}"
 Name: "{group}\Conectar conta OAuth"; Filename: "{app}\login-oauth.cmd"; WorkingDir: "{app}"
-Name: "{autodesktop}\Pi Studio"; Filename: "{app}\desktop-app\Pi Studio.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\Anamnesis"; Filename: "{app}\desktop-app\Anamnesis.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\desktop-app\Pi Studio.exe"; Description: "Abrir o Pi Studio"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\desktop-app\Anamnesis.exe"; Description: "Abrir o Anamnesis"; Flags: nowait postinstall skipifsilent

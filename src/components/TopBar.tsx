@@ -111,7 +111,7 @@ export function TopBar({
           <div className="flex h-7 w-7 items-center justify-center rounded-md border border-sky-500/40 bg-sky-500/15 text-sky-300">
             <TerminalSquare className="h-4 w-4" />
           </div>
-          <span className="text-sm font-semibold tracking-tight text-[#f2f2f2]">Pi Studio</span>
+          <span className="text-sm font-semibold tracking-tight text-[#f2f2f2]">Anamnesis</span>
           <span
             className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
               connected

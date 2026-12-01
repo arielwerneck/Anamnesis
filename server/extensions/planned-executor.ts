@@ -129,9 +129,9 @@ export function createPlannedExecutorExtension(bridge: HarnessBridge, getRuntime
     pi.on("before_agent_start", async (event) => {
       const executor = getRuntime().executorModel;
       if (executor) {
-        event.systemPromptOptions.sections["pi_studio_executor"] = `O usuário selecionou ${executor} como executor para planos mecânicos. Use execute_mechanical_plan quando a delegação for apropriada; preserve o julgamento, inspecione o diff e os resultados e escale falhas para a sessão principal. Arquivos declarados serão enviados ao provedor do executor.`;
+        event.systemPromptOptions.sections["anamnesis_executor"] = `O usuário selecionou ${executor} como executor para planos mecânicos. Use execute_mechanical_plan quando a delegação for apropriada; preserve o julgamento, inspecione o diff e os resultados e escale falhas para a sessão principal. Arquivos declarados serão enviados ao provedor do executor.`;
       } else {
-        delete event.systemPromptOptions.sections["pi_studio_executor"];
+        delete event.systemPromptOptions.sections["anamnesis_executor"];
       }
     });
     pi.registerTool({

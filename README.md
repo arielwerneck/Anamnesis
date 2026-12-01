@@ -1,6 +1,6 @@
-# Pi Studio — Harness Autônomo Open Source para Windows baseado no Pi
+# Anamnesis — Harness Autônomo Open Source para Windows baseado no Pi
 
-O **Pi Studio** é um harness autônomo de IA com **interface gráfica estruturada** e **executável nativo para Windows (`Pi Studio.exe`)**, construído diretamente sobre o SDK e o sistema modular de extensões do [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi) (`v1.7.0`).
+O **Anamnesis** é um harness autônomo de IA com **interface gráfica estruturada** e **executável nativo para Windows (`Anamnesis.exe`)**, construído diretamente sobre o SDK e o sistema modular de extensões do [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi) (`v1.7.0`).
 
 Ele reúne em um único programa local as principais capacidades do fluxo do Claude Code — leitura/edição de código, shell, **Plan Mode**, controle granular de permissões, checklist de tarefas, memória persistente, skills reutilizáveis e **MCP** — somadas a **Multi-Agent paralelo** e **Computer Use nativo no Windows** (captura de tela + Windows UI Automation com **Set-of-Marks**).
 
@@ -8,15 +8,15 @@ Ele reúne em um único programa local as principais capacidades do fluxo do Cla
 
 ## Instalação no Windows
 
-1. Baixe `Pi-Studio-Setup-1.0.0-x64.exe` na página [Releases](https://github.com/arielwerneck/pi-studio/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
+1. Baixe `Anamnesis-Setup-1.1.0-x64.exe` na página [Releases](https://github.com/arielwerneck/anamnesis/releases). Se o repositório for privado, entre no GitHub com uma conta autorizada.
 2. Execute o instalador e siga as instruções. O aplicativo é instalado para o usuário atual, sem administrador. Windows x64, .NET Framework 4.x e Microsoft Edge WebView2 Runtime são necessários. O Node.js já está incluído; não é preciso instalá-lo separadamente. Se o WebView2 estiver ausente, instale-o pela [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
-3. Abra **Pi Studio** pelo menu Iniciar. Para OAuth, abra **Conectar conta OAuth** no menu Iniciar, digite `/login`, escolha o provedor e conclua o login no navegador. Reinicie o Pi Studio depois do login e escolha o provedor/modelo. A disponibilidade depende da conta e do provedor. Também é possível configurar chaves de API nas configurações do aplicativo.
+3. Abra **Anamnesis** pelo menu Iniciar. Para OAuth, abra **Conectar conta OAuth** no menu Iniciar, digite `/login`, escolha o provedor e conclua o login no navegador. Reinicie o Anamnesis depois do login e escolha o provedor/modelo. A disponibilidade depende da conta e do provedor. Também é possível configurar chaves de API nas configurações do aplicativo.
 
-O pacote não contém credenciais nem histórico da máquina de desenvolvimento. Configurações, credenciais e sessões são criadas na pasta `data` dentro da pasta de instalação. Ela é mantida ao atualizar ou desinstalar; exclua-a manualmente se quiser apagar esses dados. Uma instalação anterior feita a partir do código-fonte mantém sua própria pasta `data` e não é migrada automaticamente.
+O pacote não contém credenciais nem histórico da máquina de desenvolvimento. Configurações, credenciais e sessões são criadas na pasta `data` dentro da pasta de instalação. Ela é mantida ao atualizar ou desinstalar; exclua-a manualmente se quiser apagar esses dados. Ao atualizar a instalação anterior pelo instalador, a pasta de instalação e seus dados são mantidos. Uma instalação feita a partir do código-fonte mantém sua própria pasta `data` e não é migrada automaticamente.
 
 ### A partir do código-fonte
 
-Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci` e `npm run build:desktop` e abra `desktop-app/Pi Studio.exe` ou `start-pi-studio.bat`. O executável compilado dessa forma usa os arquivos do repositório e o Node.js instalado no sistema. Para compilar o instalador, instale Inno Setup e execute `desktop/build-installer.ps1` informando `-StageDir` (pasta temporária inexistente), `-OutputDir` e `-InnoCompiler` (caminho de `ISCC.exe`). O script copia explicitamente apenas os arquivos necessários e não inclui `data/`.
+Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci` e `npm run build:desktop` e abra `desktop-app/Anamnesis.exe` ou `start-anamnesis.bat`. O executável compilado dessa forma usa os arquivos do repositório e o Node.js instalado no sistema. Para compilar o instalador, instale Inno Setup e execute `desktop/build-installer.ps1` informando `-StageDir` (pasta temporária inexistente), `-OutputDir` e `-InnoCompiler` (caminho de `ISCC.exe`). O script copia explicitamente apenas os arquivos necessários e não inclui `data/`.
 
 ---
 
@@ -24,7 +24,7 @@ Instale Node.js 22.19+ e WebView2 Runtime; clone o repositório, execute `npm ci
 
 ```mermaid
 flowchart TB
-    subgraph WIN["Aplicativo Nativo Windows (desktop-app/Pi Studio.exe)"]
+    subgraph WIN["Aplicativo Nativo Windows (desktop-app/Anamnesis.exe)"]
         WV2["WinForms + Microsoft Edge WebView2<br/>Dark Titlebar (DWM) · PerMonitorV2 DPI · Tray Icon · Single-Instance Mutex"]
         JOB["Win32 Job Object (KILL_ON_JOB_CLOSE)"]
     end
@@ -59,24 +59,24 @@ flowchart TB
 ### 1. Aplicativo Desktop Nativo para Windows (`desktop/`)
 Para funcionar como um programa real do Windows sem depender de terminal ou navegador aberto manualmente:
 
-- **[desktop/PiStudioApp.cs](desktop/PiStudioApp.cs)**: executável WinForms x64 (`/target:winexe`, sem janela preta de console) compilado diretamente com o `csc.exe` (.NET Framework 4.x nativo do Windows), contendo:
+- **[desktop/AnamnesisApp.cs](desktop/AnamnesisApp.cs)**: executável WinForms x64 (`/target:winexe`, sem janela preta de console) compilado diretamente com o `csc.exe` (.NET Framework 4.x nativo do Windows), contendo:
   - **Microsoft Edge WebView2 embutido** (perfil isolado em `data/webview2`) com tela de carregamento escura enquanto o backend sobe.
   - **Barra de título escura nativa** via `DwmSetWindowAttribute` (`DWMWA_USE_IMMERSIVE_DARK_MODE`).
   - **DPI Awareness (`PerMonitorV2`)** declarado em [desktop/app.manifest](desktop/app.manifest).
-  - **Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)**: garante que, ao fechar o `Pi Studio.exe`, o processo Node.js e o worker PowerShell sejam encerrados automaticamente sem deixar processos órfãos.
+  - **Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)**: garante que, ao fechar o `Anamnesis.exe`, o processo Node.js e o worker PowerShell sejam encerrados automaticamente sem deixar processos órfãos.
   - **Instância única (`Mutex`)**: abrir o atalho novamente restaura e foca a janela já aberta.
-  - **System Tray (`NotifyIcon`)**: menu de contexto com *Abrir Pi Studio*, *Recarregar Interface*, *Abrir Pasta de Logs* e *Sair*.
+  - **System Tray (`NotifyIcon`)**: menu de contexto com *Abrir Anamnesis*, *Recarregar Interface*, *Abrir Pasta de Logs* e *Sair*.
   - **Detecção automática de Node.js e porta livre**: usa a porta `3847` por padrão ou escolhe uma porta livre automaticamente caso esteja ocupada, gravando logs em `data/desktop-backend.log`.
-- **[desktop/generate-icon.ps1](desktop/generate-icon.ps1)**: gera o ícone multi-resolução [desktop/pi-studio.ico](desktop/pi-studio.ico) (`16x16`, `32x32`, `48x48` e `256x256` PNG-in-ICO).
-- **[desktop/build-desktop.ps1](desktop/build-desktop.ps1)**: pipeline completo (`npm.cmd run build:desktop`) que faz o build web, gera o ícone, baixa os assemblies oficiais `Microsoft.Web.WebView2` se necessário, compila `desktop-app/Pi Studio.exe` e cria automaticamente os atalhos na **Área de Trabalho** e no **Menu Iniciar**.
-- **[start-pi-studio.bat](start-pi-studio.bat)**: atalho rápido na raiz que abre `desktop-app\Pi Studio.exe` (e compila automaticamente se ainda não existir).
+- **[desktop/generate-icon.ps1](desktop/generate-icon.ps1)**: gera o ícone multi-resolução [desktop/anamnesis.ico](desktop/anamnesis.ico) (`16x16`, `32x32`, `48x48` e `256x256` PNG-in-ICO).
+- **[desktop/build-desktop.ps1](desktop/build-desktop.ps1)**: pipeline completo (`npm.cmd run build:desktop`) que faz o build web, gera o ícone, baixa os assemblies oficiais `Microsoft.Web.WebView2` se necessário, compila `desktop-app/Anamnesis.exe` e cria automaticamente os atalhos na **Área de Trabalho** e no **Menu Iniciar**.
+- **[start-anamnesis.bat](start-anamnesis.bat)**: atalho rápido na raiz que abre `desktop-app\Anamnesis.exe` (e compila automaticamente se ainda não existir).
 
 ---
 
 ### 2. Driver Nativo de Computer Use para Windows (`server/computer-use/`)
 Projetado para zero compilação C++/node-gyp e alta velocidade de resposta:
 
-- **[server/computer-use/worker.ps1](server/computer-use/worker.ps1)**: processo PowerShell STA persistente que compila uma única vez a classe C# `PiStudioCua.NativeHost` via `Add-Type` e conversa por JSONL (UTF-8 sem BOM forçado em `stdin`/`stdout` para preservar acentos pt-BR):
+- **[server/computer-use/worker.ps1](server/computer-use/worker.ps1)**: processo PowerShell STA persistente que compila uma única vez a classe C# `AnamnesisCua.NativeHost` via `Add-Type` e conversa por JSONL (UTF-8 sem BOM forçado em `stdin`/`stdout` para preservar acentos pt-BR):
   - **Captura de tela + Set-of-Marks (SoM):** captura a tela inteira (com `SetProcessDpiAwarenessContext(-4)` / `SetProcessDPIAware()`), percorre a árvore **Windows UI Automation (`UIAutomationClient`)** com BFS limitado por profundidade, contagem e tempo (evitando travamentos em janelas grandes), coleta elementos interativos (`Button`, `Edit`, `Hyperlink`, `MenuItem`, `TabItem`, `CheckBox`, `RadioButton`, `ComboBox`, `ListItem`, `TreeItem`, `Document`, `Slider`, `Spinner`, `SplitButton`, `DataItem`), gera uma imagem limpa e outra anotada com etiquetas `#1..#N`.
   - **Interação nativa via Win32 `SendInput`:** cliques (`left`, `right`, `double`, `middle`), digitação Unicode (`KEYEVENTF_UNICODE` — funciona perfeitamente com `ç`, `ã`, `é`, símbolos e quebras de linha), atalhos de teclado (`ctrl`, `alt`, `shift`, `win`, `f1..f12`, setas etc.), rolagem de mouse, arraste suavizado (`drag`), listagem e foco/maximização de janelas (`EnumWindows`, `SetForegroundWindow`, `ShowWindow`) e inicialização de aplicativos/URLs (`Start-Process`).
   - **Resiliência em sessões bloqueadas/isoladas:** quando `CopyFromScreen` encontra tela bloqueada, UAC ou desktop isolado, retorna um snapshot diagnóstico estruturado (`desktopUnavailable: true`, `desktopName`, `warning`) sem derrubar o worker.
@@ -92,7 +92,7 @@ Todas as extensões seguem o contrato nativo `ExtensionFactory` do Pi `1.7.0` (`
 2. **[server/extensions/computer-use.ts](server/extensions/computer-use.ts)**: registra as 10 ferramentas `pc_*` e envia eventos `cua:snapshot`, `cua:windows` e `cua:action` em tempo real para a GUI. O `pc_screenshot` retorna conteúdo multimodal (tabela textual SoM + imagem JPEG anotada).
 3. **[server/extensions/multi-agent.ts](server/extensions/multi-agent.ts)**: registra `spawn_subagent` e `run_subagents_parallel` (até 5 tarefas em paralelo com `Promise.allSettled`). Cada subagente roda em uma `AgentSession` isolada (`SessionManager.inMemory`), compartilha o `ModelRuntime` (permitindo escolher provedor/modelo por papel), possui conjunto de ferramentas restrito por perfil (`researcher`, `coder`, `reviewer`, `computer_operator`, `general`), impede recursão infinita, emite progresso ao vivo e suporta cancelamento individual.
 4. **[server/extensions/plan-and-permissions.ts](server/extensions/plan-and-permissions.ts)**:
-   - **Plan Mode** (`enter_plan_mode`, `exit_plan_mode`, `/plan` e toggle na GUI): mantém estáveis as definições de ferramentas para favorecer o cache e bloqueia ações não permitidas no hook `tool_call`; injeta diretrizes na seção `pi_studio_plan_mode`. A ferramenta `exit_plan_mode` pede aprovação na GUI; o toggle manual reflete uma ação direta do usuário.
+   - **Plan Mode** (`enter_plan_mode`, `exit_plan_mode`, `/plan` e toggle na GUI): mantém estáveis as definições de ferramentas para favorecer o cache e bloqueia ações não permitidas no hook `tool_call`; injeta diretrizes na seção `anamnesis_plan_mode`. A ferramenta `exit_plan_mode` pede aprovação na GUI; o toggle manual reflete uma ação direta do usuário.
    - **Políticas de Permissão (`pi.on("tool_call")`)**: `ask` (*Perguntar em Mutações*), `workspace_auto` (*Auto no Workspace*), `strict` (*Rigoroso*) e `autonomous` (*Autônomo Total*), com aprovação interativa na GUI (*Permitir uma vez*, *Permitir esta ferramenta nesta sessão* ou *Bloquear*) + proteção fixa contra comandos catastróficos (`rm -rf /`, `Remove-Item -Recurse` na raiz, `format`, `diskpart`, `bcdedit`, `shutdown`, `reg delete HKLM`, `cipher /w:`).
    - **Lista de Tarefas (`todo_write`)**: persistida via `pi.appendEntry("todo_state", ...)` e sincronizada ao vivo na barra lateral.
 5. **[server/extensions/claude-tools.ts](server/extensions/claude-tools.ts)**: registra `web_fetch`, `web_search` (DuckDuckGo HTML sem API key), `memory_read`, `memory_write`, `memory_delete` (`data/memory/MEMORY.md` global e `.pi/MEMORY.md` do projeto), `list_skills` e `save_skill` (`data/skills/<slug>/SKILL.md`), injetando automaticamente memórias relevantes no system prompt via `before_agent_start`.
@@ -139,12 +139,12 @@ Construída em **React 19 + TypeScript + Vite + Tailwind CSS v4**, com tema graf
 ## Estrutura de Arquivos
 
 ```text
-pi-studio/
+anamnesis/
 ├── desktop/
-│   ├── PiStudioApp.cs              # App desktop nativo Windows (WinForms + WebView2 + Job Object)
+│   ├── AnamnesisApp.cs              # App desktop nativo Windows (WinForms + WebView2 + Job Object)
 │   ├── app.manifest                # Manifesto DPI PerMonitorV2 e compatibilidade Windows 10/11
-│   ├── generate-icon.ps1           # Gerador multi-resolução de pi-studio.ico
-│   ├── pi-studio.ico               # Ícone nativo do aplicativo
+│   ├── generate-icon.ps1           # Gerador multi-resolução de anamnesis.ico
+│   ├── anamnesis.ico               # Ícone nativo do aplicativo
 │   └── build-desktop.ps1           # Build completo do .exe + criação dos atalhos no Windows
 ├── server/
 │   ├── computer-use/
@@ -174,7 +174,7 @@ pi-studio/
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── index.css
-├── start-pi-studio.bat             # Launcher rápido no Windows
+├── start-anamnesis.bat             # Launcher rápido no Windows
 ├── package.json
 ├── vite.config.ts
 ├── tsconfig.json
@@ -197,8 +197,8 @@ npm.cmd run build:desktop
 
 O comando `build:desktop`:
 1. Compila o frontend React (`dist/web`) e valida os tipos do servidor (`tsc`).
-2. Gera `desktop/pi-studio.ico` e baixa os assemblies do WebView2 se necessário.
-3. Compila `desktop-app/Pi Studio.exe`.
+2. Gera `desktop/anamnesis.ico` e baixa os assemblies do WebView2 se necessário.
+3. Compila `desktop-app/Anamnesis.exe`.
 4. Cria os atalhos na **Área de Trabalho** e no **Menu Iniciar**.
 
 ### Outros Comandos Úteis
@@ -207,7 +207,7 @@ O comando `build:desktop`:
 | `npm.cmd run dev` | Roda backend (`tsx watch`) + frontend Vite (`:5173`) em modo desenvolvimento |
 | `npm.cmd run build` | Compila a interface web (`dist/web`) e verifica tipos do servidor |
 | `npm.cmd run start` | Inicia o servidor local em `http://127.0.0.1:3847` |
-| `npm.cmd run build:desktop` | Compila `desktop-app/Pi Studio.exe` e instala os atalhos do Windows |
+| `npm.cmd run build:desktop` | Compila `desktop-app/Anamnesis.exe` e instala os atalhos do Windows |
 | `npm.cmd run test:cua` | Smoke test do driver nativo de Computer Use (ping, desktop info, captura e Kill Switch) |
 | `npm.cmd run test:harness` | Smoke test do Pi SDK (extensões, 29 tools ativas, Plan Mode, memória e skills) |
 | `npm.cmd run test:security` | Testa migração de chaves, sessão local, origens e WebSocket |
@@ -226,7 +226,7 @@ O comando `build:desktop`:
 
 As chaves de provedores salvas na interface são protegidas pelo Windows DPAPI, vinculadas à conta Windows que as salvou. Chaves antigas em `data/config.json` são migradas ao iniciar; mantenha backups protegidos e use variáveis de ambiente para evitar gravá-las no aplicativo. Dados protegidos não podem ser restaurados em outra conta sem a proteção de chaves do Windows correspondente. Se a descriptografia falhar, a inicialização falha sem substituir o arquivo.
 
-A API e o WebSocket exigem uma sessão local, e o servidor valida host e origem para bloquear acesso de sites externos. A porta de desenvolvimento do Vite é aceita apenas com `PI_STUDIO_DEV=1`, configurado pelo comando `npm.cmd run dev`. Essa proteção não isola processos maliciosos executados na mesma conta Windows.
+A API e o WebSocket exigem uma sessão local, e o servidor valida host e origem para bloquear acesso de sites externos. A porta de desenvolvimento do Vite é aceita apenas com `ANAMNESIS_DEV=1`, configurado pelo comando `npm.cmd run dev`. Essa proteção não isola processos maliciosos executados na mesma conta Windows.
 
 **Limitação:** variáveis de ambiente dos servidores MCP são gravadas em texto em `data/config.json` e `data/agent/mcp.json`, pois o Pi as lê nesse formato; outros arquivos criados pelo SDK também podem conter dados sensíveis. Restrinja o acesso à pasta `data/` e evite colocar credenciais MCP diretamente na configuração quando possível.
 

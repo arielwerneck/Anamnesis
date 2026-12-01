@@ -206,7 +206,7 @@ async function runSingleSubagent(
   try {
     const roleExtension: ExtensionFactory = (subPi) => {
       subPi.on("before_agent_start", async (event) => {
-        event.systemPromptOptions.sections["pi_studio_subagent_role"] = [
+        event.systemPromptOptions.sections["anamnesis_subagent_role"] = [
           ROLE_DESCRIPTIONS[params.role],
           `Seu nome na equipe é "${params.name}" (papel: ${params.role}).`,
           "Não tente criar outros subagentes. Foque exclusivamente na tarefa delegada.",

@@ -1,11 +1,11 @@
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "pi-studio.ico")
+    [string]$OutputPath = (Join-Path $PSScriptRoot "anamnesis.ico")
 )
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 
-function New-PiIconPngBytes([int]$size) {
+function New-AnamnesisIconPngBytes([int]$size) {
     $bmp = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
@@ -37,22 +37,21 @@ function New-PiIconPngBytes([int]$size) {
     $borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(220, 56, 189, 248), $borderWidth)
     $g.DrawPath($borderPen, $path)
 
-    # Geometric Pi glyph (clean strokes)
+    # Geometric A glyph
     $stroke = [Math]::Max(1.8, $size * 0.11)
-    $piPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 56, 189, 248), $stroke)
-    $piPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $piPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $markPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 56, 189, 248), $stroke)
+    $markPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $markPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
 
-    $topY = [float]($size * 0.34)
-    $leftX = [float]($size * 0.26)
-    $rightX = [float]($size * 0.74)
-    $legLeftX = [float]($size * 0.39)
-    $legRightX = [float]($size * 0.61)
-    $bottomY = [float]($size * 0.72)
-
-    $g.DrawLine($piPen, $leftX, $topY, $rightX, $topY)
-    $g.DrawLine($piPen, $legLeftX, $topY, $legLeftX, $bottomY)
-    $g.DrawLine($piPen, $legRightX, $topY, $legRightX, $bottomY)
+    $top = [float]($size * 0.24)
+    $bottom = [float]($size * 0.74)
+    $left = [float]($size * 0.26)
+    $center = [float]($size * 0.50)
+    $right = [float]($size * 0.74)
+    $barY = [float]($size * 0.56)
+    $g.DrawLine($markPen, $left, $bottom, $center, $top)
+    $g.DrawLine($markPen, $center, $top, $right, $bottom)
+    $g.DrawLine($markPen, [float]($size * 0.36), $barY, [float]($size * 0.64), $barY)
 
     # Emerald active indicator dot in bottom-right
     if ($size -ge 24) {
@@ -69,7 +68,7 @@ function New-PiIconPngBytes([int]$size) {
     $bytes = $ms.ToArray()
 
     $ms.Dispose()
-    $piPen.Dispose()
+    $markPen.Dispose()
     $borderPen.Dispose()
     $bgBrush.Dispose()
     $path.Dispose()
@@ -81,7 +80,7 @@ function New-PiIconPngBytes([int]$size) {
 $sizes = @(16, 32, 48, 256)
 $images = @()
 foreach ($s in $sizes) {
-    $images += ,@($s, (New-PiIconPngBytes $s))
+    $images += ,@($s, (New-AnamnesisIconPngBytes $s))
 }
 
 $outDir = Split-Path -Parent $OutputPath

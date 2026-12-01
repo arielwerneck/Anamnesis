@@ -49,7 +49,7 @@ async function transformSecrets(value: string, decrypt: boolean): Promise<string
   const script = `$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
 $inputText = [Console]::In.ReadToEnd()
-if ($env:PI_STUDIO_DECRYPT -eq '1') {
+if ($env:ANAMNESIS_DECRYPT -eq '1') {
   $bytes = [System.Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($inputText), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
   [Console]::Out.Write([Convert]::ToBase64String($bytes))
 } else {
@@ -59,7 +59,7 @@ if ($env:PI_STUDIO_DECRYPT -eq '1') {
 }`;
   return new Promise((resolve, reject) => {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
-      windowsHide: true, env: { ...process.env, PI_STUDIO_DECRYPT: decrypt ? "1" : "0" },
+      windowsHide: true, env: { ...process.env, ANAMNESIS_DECRYPT: decrypt ? "1" : "0" },
     });
     let output = "", error = "";
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });

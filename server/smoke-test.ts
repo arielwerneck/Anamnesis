@@ -31,7 +31,7 @@ const EXPECTED_CUSTOM_TOOLS = [
 ];
 
 async function main() {
-  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pi-studio-smoke-"));
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "anamnesis-smoke-"));
   const harness = new HarnessService(tempRoot);
 
   try {
@@ -82,7 +82,7 @@ async function main() {
     }
     await harness.setComputerUseEnabled(true);
 
-    console.log("\n[PASS] Smoke test completo do Pi Studio Harness aprovado!");
+    console.log("\n[PASS] Smoke test completo do Anamnesis Harness aprovado!");
   } finally {
     await harness.dispose();
     await fs.rm(tempRoot, { recursive: true, force: true }).catch(() => undefined);

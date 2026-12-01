@@ -260,7 +260,7 @@ export function useHarness() {
     const connect = async () => {
       if (!active) return;
       try {
-        const response = await fetch("/api/session", { method: "POST", headers: { "X-Pi-Studio": "1" } });
+        const response = await fetch("/api/session", { method: "POST", headers: { "X-Anamnesis": "1" } });
         if (!response.ok) throw new Error("Falha ao iniciar sessão local");
       } catch {
         if (active) reconnectTimerRef.current = window.setTimeout(() => void connect(), 1800);

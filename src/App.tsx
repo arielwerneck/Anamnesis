@@ -50,7 +50,7 @@ export function App() {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-canvas text-[#dedede]">
         <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
-        <div className="text-sm font-medium">Conectando ao Pi Studio Harness...</div>
+        <div className="text-sm font-medium">Conectando ao Anamnesis Harness...</div>
         <div className="text-xs text-[#a0a0a0]">
           Verifique se o servidor local está rodando na porta 3847.
         </div>

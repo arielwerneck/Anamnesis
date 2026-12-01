@@ -1,12 +1,12 @@
 {
-  "name": "pi-studio",
-  "version": "1.0.0",
+  "name": "anamnesis",
+  "version": "1.1.0",
   "private": true,
   "description": "Harness open source com GUI estruturada baseado no @earendil-works/pi-coding-agent (Computer Use Windows, Multi-Agent, Plan Mode, Permissões e Multi-Provedor)",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n SERVER,WEB -c cyan,magenta \"npm.cmd run dev:server\" \"npm.cmd run dev:web\"",
-    "dev:server": "set PI_STUDIO_DEV=1&& node --watch --import tsx server/index.ts",
+    "dev:server": "set ANAMNESIS_DEV=1&& node --watch --import tsx server/index.ts",
     "dev:web": "vite",
     "build": "vite build && tsc -p tsconfig.server.json --noEmit",
     "build:desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/build-desktop.ps1",
