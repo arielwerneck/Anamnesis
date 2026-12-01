@@ -78,7 +78,7 @@ Todas as extensões seguem o contrato nativo `ExtensionFactory` do Pi `1.7.0` (`
 2. **[server/extensions/computer-use.ts](server/extensions/computer-use.ts)**: registra as 10 ferramentas `pc_*` e envia eventos `cua:snapshot`, `cua:windows` e `cua:action` em tempo real para a GUI. O `pc_screenshot` retorna conteúdo multimodal (tabela textual SoM + imagem JPEG anotada).
 3. **[server/extensions/multi-agent.ts](server/extensions/multi-agent.ts)**: registra `spawn_subagent` e `run_subagents_parallel` (até 5 tarefas em paralelo com `Promise.allSettled`). Cada subagente roda em uma `AgentSession` isolada (`SessionManager.inMemory`), compartilha o `ModelRuntime` (permitindo escolher provedor/modelo por papel), possui conjunto de ferramentas restrito por perfil (`researcher`, `coder`, `reviewer`, `computer_operator`, `general`), impede recursão infinita, emite progresso ao vivo e suporta cancelamento individual.
 4. **[server/extensions/plan-and-permissions.ts](server/extensions/plan-and-permissions.ts)**:
-   - **Plan Mode** (`enter_plan_mode`, `exit_plan_mode`, `/plan` e toggle na GUI): restringe as ferramentas ativas via `pi.setActiveTools(...)` para somente leitura, injeta diretrizes na seção `pi_studio_plan_mode` do system prompt e exige aprovação do usuário na GUI (`ctx.ui.confirm`) antes de restaurar as ferramentas de escrita/execução.
+   - **Plan Mode** (`enter_plan_mode`, `exit_plan_mode`, `/plan` e toggle na GUI): mantém estáveis as definições de ferramentas para favorecer o cache e bloqueia ações não permitidas no hook `tool_call`; injeta diretrizes na seção `pi_studio_plan_mode`. A ferramenta `exit_plan_mode` pede aprovação na GUI; o toggle manual reflete uma ação direta do usuário.
    - **Políticas de Permissão (`pi.on("tool_call")`)**: `ask` (*Perguntar em Mutações*), `workspace_auto` (*Auto no Workspace*), `strict` (*Rigoroso*) e `autonomous` (*Autônomo Total*), com aprovação interativa na GUI (*Permitir uma vez*, *Permitir esta ferramenta nesta sessão* ou *Bloquear*) + proteção fixa contra comandos catastróficos (`rm -rf /`, `Remove-Item -Recurse` na raiz, `format`, `diskpart`, `bcdedit`, `shutdown`, `reg delete HKLM`, `cipher /w:`).
    - **Lista de Tarefas (`todo_write`)**: persistida via `pi.appendEntry("todo_state", ...)` e sincronizada ao vivo na barra lateral.
 5. **[server/extensions/claude-tools.ts](server/extensions/claude-tools.ts)**: registra `web_fetch`, `web_search` (DuckDuckGo HTML sem API key), `memory_read`, `memory_write`, `memory_delete` (`data/memory/MEMORY.md` global e `.pi/MEMORY.md` do projeto), `list_skills` e `save_skill` (`data/skills/<slug>/SKILL.md`), injetando automaticamente memórias relevantes no system prompt via `before_agent_start`.
@@ -198,6 +198,7 @@ O comando `build:desktop`:
 | `npm.cmd run test:harness` | Smoke test do Pi SDK (extensões, 29 tools ativas, Plan Mode, memória e skills) |
 | `npm.cmd run test:security` | Testa migração de chaves, sessão local, origens e WebSocket |
 | `npm.cmd run test:subagent-security` | Testa as restrições de ferramentas e permissões dos subagentes |
+| `npm.cmd run test:tokens` | Testa métricas, consultas repetidas, saídas longas e Plan Mode |
 
 ---
 
@@ -215,3 +216,11 @@ A API e o WebSocket exigem uma sessão local, e o servidor valida host e origem 
 **Limitação:** variáveis de ambiente dos servidores MCP são gravadas em texto em `data/config.json` e `data/agent/mcp.json`, pois o Pi as lê nesse formato; outros arquivos criados pelo SDK também podem conter dados sensíveis. Restrinja o acesso à pasta `data/` e evite colocar credenciais MCP diretamente na configuração quando possível.
 
 Subagentes não possuem interface para pedir aprovações individuais. Nos modos de permissão restritivos, suas ações de escrita, comandos e outras mutações são bloqueadas; realize essas ações na sessão principal. No modo Autônomo Total, continuam valendo as restrições de papel, o Plan Mode, as proteções fixas e o Kill Switch.
+
+### Uso e economia de tokens
+
+Na aba **Sessões**, abra **Uso de tokens da sessão** para ver os valores retornados pelo SDK: entrada sem cache, leitura e gravação em cache, saída e percentual de leitura. Os totais seguem o ramo ativo da sessão principal, inclusive compactações com uso informado; subagentes não estão incluídos. Zero pode significar ausência de cache ou ausência de dados do provedor. Esses números não são fatura nem garantem economia.
+
+Para preservar o prefixo, o Plan Mode não altera as definições de ferramentas; o bloqueio acontece no servidor. O SDK aplica as alterações de seções do prompt conforme o suporte do provedor. Trocas de modelo, ferramentas MCP, configurações, memória e compactação ainda podem provocar reconstrução do prefixo; não se força um TTL nem se presume cache para todos os modelos.
+
+Consultas idênticas de leitura repetidas quatro vezes consecutivas na mesma execução são interrompidas para evitar loops. Ações de escrita, espera e controle do PC não participam dessa regra. Saídas textuais de shell, busca e web acima de 24 mil caracteres são reduzidas preservando começo e fim; o conteúdo completo fica em `data/tool-output/`, indicado na resposta da ferramenta. Se a gravação falhar, a saída original é mantida. Os arquivos podem conter dados sensíveis e permanecem na pasta local `data/` até serem removidos pelo usuário.

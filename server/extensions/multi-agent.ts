@@ -15,6 +15,7 @@ import type { WindowsComputerDriver } from "../computer-use/windows-driver.js";
 import { createClaudeToolsExtension } from "./claude-tools.js";
 import { createComputerUseExtension } from "./computer-use.js";
 import { DESTRUCTIVE_PATTERNS } from "./plan-and-permissions.js";
+import { createTokenEconomyExtension } from "./token-economy.js";
 import type { HarnessBridge } from "./shared-state.js";
 
 export interface MultiAgentRuntimeContext {
@@ -238,6 +239,7 @@ async function runSingleSubagent(
         roleExtension,
         createComputerUseExtension(bridge, runtimeCtx.driver),
         createClaudeToolsExtension(bridge),
+        createTokenEconomyExtension(bridge.dataDir),
       ],
     });
     await resourceLoader.reload();

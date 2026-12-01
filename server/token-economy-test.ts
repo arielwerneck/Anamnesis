@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { EventEmitter } from "node:events";
+import { createPlanAndPermissionsExtension } from "./extensions/plan-and-permissions.js";
+import { collectTokenUsage } from "./core/token-usage.js";
+import { canonicalJson, createTokenEconomyExtension } from "./extensions/token-economy.js";
+
+const u = collectTokenUsage([
+  {type:"message", message:{role:"assistant", usage:{input:100,output:20,cacheRead:80,cacheWrite:20,cacheWrite1h:10}}},
+  {type:"message", message:{role:"user", usage:{input:999}}},
+  {type:"compaction",usage:{input:30,output:5,cacheRead:20,cacheWrite:0}},
+  {type:"message", message:{role:"assistant",usage:{input:0,output:0,cacheRead:0,cacheWrite:0}}},
+]);
+assert.deepEqual(u,{requests:2,input:130,output:25,cacheRead:100,cacheWrite:20,cacheWrite1h:10,cacheHitPercent:40});
+assert.equal(collectTokenUsage([]).cacheHitPercent,null);
+assert.equal(canonicalJson({b:2,a:{z:4,y:3}}), canonicalJson({a:{y:3,z:4},b:2}));
+const root = await fs.mkdtemp(path.join(os.tmpdir(),"pi-token-economy-"));
+try {
+  const handlers: Record<string, (...args: any[]) => Promise<any>> = {};
+  createTokenEconomyExtension(root)({on:(name:string,fn:any)=>{handlers[name]=fn;}} as any);
+  await handlers.before_agent_start();
+  for (let i=0;i<3;i++) assert.equal(await handlers.tool_call({toolName:"grep",input:{a:1,b:2}}),undefined);
+  const block=await handlers.tool_call({toolName:"grep",input:{b:2,a:1}});
+  assert.equal(block.block,true); assert.equal(block.terminate,true);
+  await handlers.before_agent_start();
+  assert.equal(await handlers.tool_call({toolName:"grep",input:{a:1,b:2}}),undefined);
+  for(let i=0;i<6;i++) assert.equal(await handlers.tool_call({toolName:"pc_wait",input:{ms:1000}}),undefined);
+  for(let i=0;i<6;i++) assert.equal(await handlers.tool_call({toolName:"write",input:{path:"a"}}),undefined);
+  const original = "INICIO"+"x".repeat(26000)+"FIM";
+  const result=await handlers.tool_result({toolName:"powershell",content:[{type:"text",text:original}]});
+  assert(result.content[0].text.startsWith("INICIO")); assert(result.content[0].text.endsWith("FIM"));
+  const saved=await fs.readdir(path.join(root,"tool-output")); assert.equal(saved.length,1);
+  assert.equal(await fs.readFile(path.join(root,"tool-output",saved[0]),"utf8"),original);
+  assert.equal(await handlers.tool_result({toolName:"powershell",content:[{type:"text",text:original}],structuredContent:{data:true}}),undefined);
+  assert.equal(await handlers.tool_result({toolName:"write",content:[{type:"text",text:original}]}),undefined);
+  const planHandlers: Record<string, (...args: any[]) => Promise<any>> = {};
+  const bridge = Object.assign(new EventEmitter(), { planMode: false, permissionMode: "autonomous", computerUseEnabled: true, savedToolsBeforePlan: null, sessionAllowedTools: new Set<string>() });
+  createPlanAndPermissionsExtension(bridge as any)({
+    on: (name:string,fn:any) => { planHandlers[name] = fn; },
+    registerTool: () => {}, registerCommand: () => {},
+    setActiveTools: () => { throw Error("Plan Mode não deve alterar a lista de ferramentas"); },
+  } as any);
+  await planHandlers.session_start({}, {sessionManager:{getBranch:()=>[]}});
+  bridge.emit("request:plan_mode", true);
+  assert.equal(bridge.planMode, true);
+  const denied = await planHandlers.tool_call({toolName:"write",input:{path:"teste.txt",content:"x"}}, {});
+  assert.equal(denied.block, true);
+  assert.equal(await planHandlers.tool_call({toolName:"read",input:{path:"teste.txt"}}, {}), undefined);
+  bridge.emit("request:plan_mode", false);
+  assert.equal(bridge.planMode, false);
+  assert.equal(await planHandlers.tool_call({toolName:"write",input:{path:"teste.txt",content:"x"}}, {}), undefined);
+  console.log("[PASS] Métricas, repetição, saídas longas e proteção do Plan Mode com ferramentas estáveis");
+} finally { await fs.rm(root,{recursive:true,force:true}); }

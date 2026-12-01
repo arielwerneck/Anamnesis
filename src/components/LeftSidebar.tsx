@@ -222,6 +222,26 @@ export function LeftSidebar({
               </div>
             </div>
 
+            <details className="rounded-md border border-[#222B3A] bg-[#0B0E14] px-2.5 py-2 text-xs text-[#B8C6D8]">
+              <summary className="cursor-pointer font-medium text-[#D6E0EC]">Uso de tokens da sessão</summary>
+              <div className="mt-2 space-y-1.5 tabular-nums" aria-live="polite">
+                {state.tokenUsage.requests === 0 ? (
+                  <p className="leading-relaxed text-[#9FB0C7]">Os dados aparecerão após uma resposta com métricas de uso.</p>
+                ) : (
+                  <>
+                    <div className="flex justify-between gap-3"><span>Requisições</span><span>{state.tokenUsage.requests.toLocaleString("pt-BR")}</span></div>
+                    <div className="flex justify-between gap-3"><span>Entrada sem cache</span><span>{state.tokenUsage.input.toLocaleString("pt-BR")}</span></div>
+                    <div className="flex justify-between gap-3"><span>Leitura de cache</span><span>{state.tokenUsage.cacheRead.toLocaleString("pt-BR")}</span></div>
+                    <div className="flex justify-between gap-3"><span>Gravação em cache</span><span>{state.tokenUsage.cacheWrite.toLocaleString("pt-BR")}</span></div>
+                    {state.tokenUsage.cacheWrite1h !== null && <div className="flex justify-between gap-3"><span>Gravação de 1 h</span><span>{state.tokenUsage.cacheWrite1h.toLocaleString("pt-BR")}</span></div>}
+                    <div className="flex justify-between gap-3"><span>Saída</span><span>{state.tokenUsage.output.toLocaleString("pt-BR")}</span></div>
+                    <div className="flex justify-between gap-3"><span>Leitura em cache</span><span>{state.tokenUsage.cacheHitPercent === null ? "—" : `${state.tokenUsage.cacheHitPercent.toFixed(1)}%`}</span></div>
+                    <p className="pt-1 leading-relaxed text-[#9FB0C7]">Dados informados pelo SDK para a sessão principal. Subagentes não estão incluídos; o provedor pode não informar cache.</p>
+                  </>
+                )}
+              </div>
+            </details>
+
             <div>
               <h3 className="mb-2 text-xs font-semibold text-[#C8D4E3]">Histórico do Workspace</h3>
               {state.sessions.length === 0 ? (

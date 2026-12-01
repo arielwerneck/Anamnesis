@@ -37,6 +37,8 @@ import { createFileTrackerExtension } from "../extensions/file-tracker.js";
 import { createMultiAgentExtension, type MultiAgentRuntimeContext } from "../extensions/multi-agent.js";
 import { createPlanAndPermissionsExtension } from "../extensions/plan-and-permissions.js";
 import { HarnessBridge } from "../extensions/shared-state.js";
+import { createTokenEconomyExtension } from "../extensions/token-economy.js";
+import { collectTokenUsage } from "./token-usage.js";
 import { type CloudProviderId, ConfigStore } from "./config-store.js";
 import { createWebExtensionUIContext, PendingDialogRegistry } from "./ui-bridge.js";
 
@@ -372,6 +374,7 @@ export class HarnessService {
         createPlanAndPermissionsExtension(this.bridge, () => this.broadcastToolsUpdated()),
         createClaudeToolsExtension(this.bridge),
         createFileTrackerExtension(this.bridge),
+        createTokenEconomyExtension(this.dataDir),
         createMcpExtension({ logPath: path.join(this.agentDir, "mcp.log") }),
         createToolSearchExtension(),
       ],
@@ -424,6 +427,7 @@ export class HarnessService {
     });
     this.broadcastToolsUpdated();
     this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
+    this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
     await this.broadcastSessionList();
   }
 
@@ -450,6 +454,10 @@ export class HarnessService {
       return;
     }
 
+    if (type === "turn_end") {
+      this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
+    }
+
     if (type === "agent_end" || type === "agent_settled") {
       if (type === "agent_end" && Boolean(ev.willRetry)) {
         return;
@@ -458,6 +466,7 @@ export class HarnessService {
       this.activeAssistantId = null;
       this.broadcast({ type: "session:streaming", isStreaming: false });
       this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
+      this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
       void this.broadcastSessionList();
       return;
     }
@@ -654,6 +663,10 @@ export class HarnessService {
     return this.configStore.buildProviderSettings(counts);
   }
 
+  getTokenUsageInfo() {
+    return collectTokenUsage(this.session?.sessionManager.getBranch() ?? []);
+  }
+
   getContextUsageInfo(): ContextUsageInfo {
     const model = this.session?.model;
     const usage = this.session?.getContextUsage?.();
@@ -698,6 +711,7 @@ export class HarnessService {
       activeModel: model ? { provider: model.provider, id: model.id, name: model.name || model.id } : null,
       availableModels: this.getAvailableModels(),
       contextUsage: this.getContextUsageInfo(),
+      tokenUsage: this.getTokenUsageInfo(),
       providerSettings: this.getProviderSettings(),
       tools: this.getToolCatalog(),
       todos: this.bridge.todos,
@@ -866,6 +880,7 @@ export class HarnessService {
 
   async compactSession(): Promise<void> {
     await this.session.compact();
+    this.broadcast({ type: "session:token_usage", usage: this.getTokenUsageInfo() });
     this.broadcast({ type: "session:context_usage", usage: this.getContextUsageInfo() });
     this.pushSystemMessage("info", "Contexto compactado", "O histórico foi resumido para liberar janela de contexto.");
   }

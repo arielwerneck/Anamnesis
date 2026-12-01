@@ -14,7 +14,8 @@
     "test:cua": "tsx server/computer-use/smoke-test.ts",
     "test:harness": "tsx server/smoke-test.ts",
     "test:security": "tsx server/security-test.ts",
-    "test:subagent-security": "tsx server/subagent-security-test.ts"
+    "test:subagent-security": "tsx server/subagent-security-test.ts",
+    "test:tokens": "tsx server/token-economy-test.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^1.7.0",

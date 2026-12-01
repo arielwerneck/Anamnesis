@@ -175,6 +175,9 @@ export function useHarness() {
           case "session:context_usage":
             return { ...prev, contextUsage: ev.usage };
 
+          case "session:token_usage":
+            return { ...prev, tokenUsage: ev.usage };
+
           case "session:list":
             return { ...prev, sessions: ev.sessions, sessionId: ev.activeSessionId };
 

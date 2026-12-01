@@ -74,28 +74,10 @@ export function createPlanAndPermissionsExtension(
   return (pi: ExtensionAPI) => {
     const activatePlanMode = (enabled: boolean) => {
       if (enabled === bridge.planMode) return;
-      if (enabled) {
-        const current = pi.getActiveTools();
-        bridge.savedToolsBeforePlan = current;
-        const available = new Set(pi.getAllTools().map((t) => t.name));
-        const nextTools = PLAN_READ_ONLY_TOOLS.filter((name) => available.has(name));
-        pi.setActiveTools(nextTools);
-        bridge.planMode = true;
-      } else {
-        const available = new Set(pi.getAllTools().map((t) => t.name));
-        const restore = bridge.savedToolsBeforePlan?.filter((name) => available.has(name));
-        if (restore && restore.length > 0) {
-          pi.setActiveTools(restore);
-        } else {
-          const allExceptExit = pi
-            .getAllTools()
-            .map((t) => t.name)
-            .filter((name) => name !== "exit_plan_mode");
-          pi.setActiveTools(allExceptExit);
-        }
-        bridge.savedToolsBeforePlan = null;
-        bridge.planMode = false;
-      }
+      // Keep provider tool declarations stable for prompt caching. The tool_call
+      // guard below remains the authoritative server-side restriction.
+      bridge.planMode = enabled;
+      bridge.savedToolsBeforePlan = null;
       bridge.emit("config:updated", { planMode: bridge.planMode });
       onToolsChanged?.();
     };

@@ -46,21 +46,18 @@ async function main() {
         throw new Error(`Tool esperada não está ativa na sessão: ${name}`);
       }
     }
-    console.log("   Todas as 7 tools built-in e 22 tools custom estão ativas!");
+    console.log("   Todas as ferramentas esperadas estão ativas!");
 
     console.log("2) Testando alternância de Plan Mode...");
     harness.setPlanMode(true);
     const planTools = new Set(harness.getToolCatalog().filter((t) => t.active).map((t) => t.name));
-    if (planTools.has("write") || planTools.has("edit") || planTools.has("powershell") || planTools.has("pc_click")) {
-      throw new Error("Plan Mode falhou em desativar ferramentas mutantes!");
-    }
-    if (!planTools.has("read") || !planTools.has("exit_plan_mode") || !planTools.has("pc_screenshot")) {
-      throw new Error("Plan Mode removeu ferramentas somente leitura necessárias!");
+    if (planTools.size !== activeNames.size || [...activeNames].some((name) => !planTools.has(name))) {
+      throw new Error("Plan Mode alterou o conjunto de ferramentas e invalidou o prefixo de cache.");
     }
     harness.setPlanMode(false);
     const restoredTools = new Set(harness.getToolCatalog().filter((t) => t.active).map((t) => t.name));
-    if (!restoredTools.has("write") || !restoredTools.has("pc_click")) {
-      throw new Error("Saída do Plan Mode falhou em restaurar ferramentas!");
+    if (restoredTools.size !== activeNames.size || [...activeNames].some((name) => !restoredTools.has(name))) {
+      throw new Error("Saída do Plan Mode alterou o conjunto de ferramentas.");
     }
     console.log("   Plan Mode ativado e restaurado corretamente.");
 

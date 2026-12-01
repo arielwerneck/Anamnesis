@@ -228,6 +228,16 @@ export interface ContextUsageInfo {
   percent: number | null;
 }
 
+export interface TokenUsageInfo {
+  requests: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  cacheWrite1h: number | null;
+  cacheHitPercent: number | null;
+}
+
 export interface ToolCatalogItem {
   name: string;
   description: string;
@@ -254,6 +264,7 @@ export interface HarnessStateSnapshot {
   activeModel: { provider: string; id: string; name: string } | null;
   availableModels: ModelOption[];
   contextUsage: ContextUsageInfo;
+  tokenUsage: TokenUsageInfo;
   providerSettings: ProviderSettings;
   tools: ToolCatalogItem[];
   todos: TodoItem[];
@@ -313,6 +324,7 @@ export type ServerEvent =
   | { type: "chat:system_message"; item: ChatSystemItem }
   | { type: "session:streaming"; isStreaming: boolean }
   | { type: "session:context_usage"; usage: ContextUsageInfo }
+  | { type: "session:token_usage"; usage: TokenUsageInfo }
   | { type: "session:list"; sessions: SessionSummaryInfo[]; activeSessionId: string }
   | { type: "tools:updated"; tools: ToolCatalogItem[]; planMode: boolean }
   | { type: "settings:updated"; providerSettings: ProviderSettings; availableModels: ModelOption[]; activeModel: { provider: string; id: string; name: string } | null }
