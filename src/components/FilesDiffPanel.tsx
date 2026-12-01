@@ -16,7 +16,7 @@ interface WorkspaceEntry {
 
 export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelProps) {
   const [tab, setTab] = useState<"diffs" | "explorer">(modifiedFiles.length > 0 ? "diffs" : "explorer");
-  const [selectedDiff, setSelectedDiff] = useState<ModifiedFileRecord | null>(null);
+  const [selectedDiff, setSelectedDiff] = useState<string | null>(null);
   const [currentDir, setCurrentDir] = useState("");
   const [entries, setEntries] = useState<WorkspaceEntry[]>([]);
   const [previewFile, setPreviewFile] = useState<{ path: string; content: string } | null>(null);
@@ -51,7 +51,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
     void loadDir("");
   }, [workspaceDir]);
 
-  const activeDiff = selectedDiff ?? modifiedFiles[0] ?? null;
+  const activeDiff = modifiedFiles.find((file) => file.path === selectedDiff) ?? modifiedFiles[0] ?? null;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -109,7 +109,7 @@ export function FilesDiffPanel({ workspaceDir, modifiedFiles }: FilesDiffPanelPr
                     <button
                       key={`${f.path}-${f.timestamp}`}
                       type="button"
-                      onClick={() => setSelectedDiff(f)}
+                      onClick={() => setSelectedDiff(f.path)}
                       className={`flex w-full items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-left text-xs ${
                         activeDiff?.path === f.path
                           ? "border-sky-500/45 bg-sky-500/10 text-[#f2f2f2]"

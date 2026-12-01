@@ -135,7 +135,7 @@ export class ConfigStore {
     this.config = {
       ...this.config,
       ...patch,
-      apiKeys: patch.apiKeys ? { ...this.config.apiKeys, ...patch.apiKeys } : this.config.apiKeys,
+      apiKeys: patch.apiKeys ? { ...patch.apiKeys } : this.config.apiKeys,
     };
     await this.save();
     if (patch.mcpServers !== undefined) {

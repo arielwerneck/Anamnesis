@@ -170,7 +170,7 @@ export function RightInspector({
           <SubagentsPanel subagents={state.subagents} onAbortSubagent={onAbortSubagent} />
         )}
         {activeTab === "files" && (
-          <FilesDiffPanel workspaceDir={state.workspaceDir} modifiedFiles={state.modifiedFiles} />
+          <FilesDiffPanel key={JSON.stringify([state.workspaceDir, state.sessionId])} workspaceDir={state.workspaceDir} modifiedFiles={state.modifiedFiles} />
         )}
       </div>
     </aside>

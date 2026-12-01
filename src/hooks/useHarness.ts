@@ -313,8 +313,11 @@ export function useHarness() {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(msg));
+      return true;
     }
-  }, []);
+    pushToast("warning", "Sem conexão. Aguarde a reconexão e tente novamente.");
+    return false;
+  }, [pushToast]);
 
   const setWorkspace = useCallback(
     async (workspaceDir: string) => {

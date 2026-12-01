@@ -23,6 +23,9 @@ try {
   const reloaded = new ConfigStore(data, path.join(data, "agent"), root);
   await reloaded.load();
   assert.equal(reloaded.get().apiKeys.openai, secret);
+  await reloaded.update({ apiKeys: {} });
+  await reloaded.load();
+  assert.equal(reloaded.get().apiKeys.openai, undefined);
   await fs.writeFile(store.configPath, JSON.stringify({ protectedApiKeys: "invalid" }));
   await assert.rejects(() => reloaded.load());
   assert.equal(await fs.readFile(store.configPath, "utf8"), '{"protectedApiKeys":"invalid"}');

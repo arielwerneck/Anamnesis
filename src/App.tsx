@@ -52,7 +52,7 @@ export function App() {
         <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
         <div className="text-sm font-medium">Conectando ao Anamnesis Harness...</div>
         <div className="text-xs text-[#a0a0a0]">
-          Verifique se o servidor local está rodando na porta 3847.
+          Aguardando conexão com o servidor local em {window.location.host}.
         </div>
       </div>
     );

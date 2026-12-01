@@ -34,7 +34,7 @@ interface ChatWorkspaceProps {
     text: string,
     images?: Array<{ data: string; mimeType: string }>,
     streamingBehavior?: "steer" | "followUp",
-  ) => void;
+  ) => boolean;
   onAbortCurrent: () => void;
   onRespondUI: (id: string, payload: { confirmed?: boolean; value?: string; cancelled?: boolean }) => void;
   onOpenSettings: () => void;
@@ -382,7 +382,7 @@ export function ChatWorkspace({
   const submit = () => {
     if (!input.trim() && attachments.length === 0) return;
     const imgs = attachments.map(({ data, mimeType }) => ({ data, mimeType }));
-    onSendPrompt(input, imgs.length ? imgs : undefined, state.isStreaming ? streamingBehavior : undefined);
+    if (!onSendPrompt(input, imgs.length ? imgs : undefined, state.isStreaming ? streamingBehavior : undefined)) return;
     setInput("");
     setAttachments([]);
   };
